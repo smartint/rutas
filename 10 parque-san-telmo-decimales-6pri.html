@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La banda de San Telmo</title>
+<meta name="claude:search" content="Juego de matemáticas para 6.º de Primaria sobre un mapa cenital animado del Parque San Telmo de Las Palmas. Se recorre el parque buscando maestros que plantean problemas de decimales al azar y cada acierto sube un músico al templete. Ermita, quiosco modernista, parque infantil y estación de guaguas. Ruta matemática, problemas con decimales.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--mar:#2c7a5f;--tinta:#14382e;--sol:#ffd21f;--coral:#d8432a;--papel:#fffaf0;--arena:#f0d9a4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--mar);color:var(--tinta);font:600 17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2,dd,.nota strong{font-synthesis:none}
+h1,h2{font-family:"Lilita One","Arial Black",Nunito,system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border:0;border-radius:14px;padding:10px 20px;background:#e3eee6;font-weight:800}
+button:hover:enabled{filter:brightness(1.05)}
+button:disabled{opacity:.5;cursor:default}
+.main{background:var(--sol);box-shadow:0 4px 0 #cf9d00}
+.main:active{transform:translateY(3px);box-shadow:0 1px 0 #cf9d00}
+:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+[hidden]{display:none!important}
+#mapa{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="mapa" tabindex="0" aria-label="Mapa del Parque San Telmo. Muévete con las flechas del teclado o tocando el mapa."></canvas>
+
+<style>
+#hud{position:fixed;inset:10px 10px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#hud>*{pointer-events:auto}
+.placa{background:var(--tinta);color:#fff;border-radius:18px;padding:10px;display:flex;gap:12px;align-items:center}
+#mini{width:116px;height:104px;display:block}
+.placa dl{margin:0;display:grid;gap:2px;padding-right:6px}
+.placa dt{font-size:13px;line-height:1.2;color:#bfe0d3}
+.placa dd{margin:0 0 4px;font:400 24px/1 "Lilita One","Arial Black",Nunito,sans-serif;font-variant-numeric:tabular-nums}
+.botones{display:flex;gap:8px}
+.botones button{background:var(--tinta);color:#fff;padding:8px 14px;font-size:15px}
+#aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 20px;border-radius:16px;max-width:min(92vw,520px);width:max-content;text-align:center;pointer-events:none;transition:opacity .3s;opacity:0}
+#aviso.on{opacity:1}
+@media(max-width:560px){#mini{width:92px;height:82px}.placa dd{font-size:20px}.botones{flex-direction:column}}
+</style>
+<div id="hud" hidden>
+  <div class="placa"><canvas id="mini" role="img" aria-label="Plano pequeño del recorrido"></canvas>
+    <dl><dt>Maestros</dt><dd id="h-prog">0 de 10</dd><dt>Aciertos</dt><dd id="h-ok">0</dd></dl></div>
+  <div class="botones"><button id="b-son" type="button" aria-pressed="false">Sonido: no</button><button id="b-menu" type="button">Menú</button></div>
+</div>
+<div id="aviso" role="status"></div>
+
+<style>
+.velo{position:fixed;inset:0;overflow:auto;display:grid;padding:16px;place-items:center}
+.hoja{background:var(--papel);border-radius:26px;padding:clamp(18px,3.5vw,32px);width:min(100%,560px);box-shadow:0 18px 50px #0b2a2173}
+#inicio{place-items:end center}
+@media(min-width:900px){#inicio{place-items:center start;padding-left:5vw}}
+#inicio h1{font-size:clamp(34px,7vw,50px)}
+#inicio p{margin:10px 0 16px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend,.et{font-weight:800;padding:0;margin-bottom:6px;display:block}
+.op{display:flex;gap:8px}
+.op label{flex:1;position:relative;cursor:pointer}
+.op input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.op span{display:grid;place-items:center;min-height:48px;border-radius:14px;background:#e3eee6;font-weight:800;border:3px solid transparent}
+.op canvas{width:64px;height:64px}
+.op input:checked+span{background:#cdebdb;border-color:var(--mar)}
+.op input:focus-visible+span{outline:4px solid var(--coral);outline-offset:2px}
+.campo{width:100%;min-height:50px;border-radius:14px;border:2px solid #a3bfb3;background:#fff;padding:8px 14px}
+#inicio .fila{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#inicio .fila button{flex:1 1 180px;font-size:19px}
+@media(max-width:560px){#inicio p{margin:8px 0 10px;font-size:16px;line-height:1.35}fieldset{margin-bottom:10px}.op canvas{width:50px;height:50px}.hoja{border-radius:22px}}
+</style>
+<div class="velo" id="inicio"><form class="hoja" id="f-ini">
+  <h1>La banda de San Telmo</h1>
+  <p>La banda necesita músicos. Busca a los maestros del parque: por cada problema de decimales que resuelvas, un músico subirá al templete.</p>
+  <label class="et" for="nombre">Tu nombre</label>
+  <input class="campo" id="nombre" maxlength="24" autocomplete="off" style="margin-bottom:12px">
+  <fieldset><legend>Tu personaje</legend><div class="op" id="pers"></div></fieldset>
+  <fieldset><legend>Maestros en el parque</legend><div class="op" id="cuantos"></div></fieldset>
+  <div class="fila"><button class="main" type="submit">Empezar la ruta</button><button type="button" id="b-seguir" hidden>Continuar la anterior</button></div>
+</form></div>
+
+<style>
+#reto{background:#0b2a2159}
+#reto .hoja{width:min(100%,640px)}
+.quien{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.quien canvas{width:76px;height:76px;flex:none;border-radius:50%;background:var(--arena)}
+.quien small{display:block;font-size:14px;color:#3c6355}
+.quien h2{font-size:clamp(23px,4vw,30px)}
+#r-txt{font-size:clamp(18px,2.6vw,21px);line-height:1.5}
+#f-reto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+#r-in{flex:1 1 120px;font-size:24px;font-weight:800;min-height:56px;font-variant-numeric:tabular-nums}
+#r-un{font-weight:800;font-size:20px}
+#f-reto button{min-height:56px}
+#r-int{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;color:#3c6355}
+#r-fb{margin-top:14px;padding:14px 16px;border-radius:16px;background:#ffe9b8}
+#r-fb:empty{display:none}
+#r-fb.bien{background:#c9f0dc}#r-fb.mal{background:#ffd9cf}
+#r-fb b{display:block}
+.pie{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.pie button{flex:1 1 200px}
+#fin li div span+span{white-space:nowrap}
+@media(max-width:560px){#reto{place-items:start center;padding:10px}.quien canvas{width:58px;height:58px}}
+</style>
+<div class="velo" id="reto" hidden role="dialog" aria-modal="true" aria-labelledby="r-tit"><div class="hoja">
+  <div class="quien"><canvas id="r-cara" width="152" height="152"></canvas><div><small id="r-quien"></small><h2 id="r-tit"></h2></div></div>
+  <p id="r-txt"></p>
+  <form id="f-reto"><input class="campo" id="r-in" inputmode="decimal" autocomplete="off" maxlength="24" aria-label="Tu respuesta" placeholder="Tu respuesta"><span id="r-un"></span><button class="main" id="r-ok" type="submit">Comprobar</button></form>
+  <div id="r-int"></div>
+  <div id="r-fb" role="status"></div>
+  <div class="pie"><button type="button" id="r-luego">Volver al parque</button><button type="button" class="main" id="r-sig" hidden>Seguir caminando</button></div>
+</div></div>
+
+<style>
+#fin,#menu{background:#0b2a2166}
+#fin .hoja{width:min(100%,680px)}
+#fin h1{font-size:clamp(32px,6vw,46px)}
+.nota{display:flex;align-items:end;gap:18px;margin:16px 0;background:var(--sol);border-radius:20px;padding:16px 20px;flex-wrap:wrap}
+.nota strong{font:400 clamp(54px,11vw,76px)/.9 "Lilita One","Arial Black",Nunito,sans-serif}
+.nota p{flex:1 1 200px}
+#fin ol{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+#fin li{background:#fff;border-radius:14px;padding:10px 14px}
+#fin li.mal{background:#ffe3da}
+#fin li div{display:flex;justify-content:space-between;gap:12px;font-weight:800}
+#fin li p{font-size:15px;margin-top:4px}
+#menu .hoja{display:grid;gap:12px;width:min(100%,400px)}
+#menu h2{font-size:32px}
+</style>
+<div class="velo" id="fin" hidden role="dialog" aria-modal="true" aria-labelledby="f-tit"><div class="hoja">
+  <h1 id="f-tit"></h1><div class="nota"><strong id="f-nota"></strong><p id="f-res"></p></div>
+  <ol id="f-lista"></ol>
+  <div class="pie"><button type="button" id="f-copia">Copiar resultados</button><button type="button" class="main" id="f-otra">Jugar otra vez</button></div>
+</div></div>
+<div class="velo" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="m-tit"><div class="hoja">
+  <h2 id="m-tit">Pausa</h2><p>Muévete con las flechas del teclado, con W A S D o tocando el mapa en el lugar al que quieras ir.</p>
+  <button type="button" class="main" id="m-seguir">Seguir la ruta</button><button type="button" id="m-nueva">Empezar una ruta nueva</button>
+  <p id="m-ojo" style="font-size:15px">La ruta nueva borra el progreso de esta.</p>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+/* ===== Problemas: título, enunciado, unidad, pasos de la solución, resultado ===== */
+const DATOS = [
+["En la frutería", "Compras plátanos por 2,35 €, papaya por 3,80 € y limones por 0,95 €. ¿Cuánto pagas en total?", "€", [["", "2,35 + 3,80 + 0,95 = 7,1"]], "7.10"],
+["La vuelta", "Pagas con 20 € un libro que cuesta 13,65 €. ¿Cuánto te devuelven?", "€", [["", "20 − 13,65 = 6,35"]], "6.35"],
+["El desayuno", "Cada bocadillo cuesta 2,45 €. ¿Cuánto cuestan cuatro bocadillos iguales?", "€", [["", "2,45 × 4 = 9,8"]], "9.80"],
+["Cuadernos de dibujo", "Seis cuadernos iguales cuestan en total 14,70 €. ¿Cuál es el precio de uno?", "€", [["", "14,70 ÷ 6 = 2,45"]], "2.45"],
+["Queso de Guía", "El queso se vende a 16,80 € el kilo. ¿Cuánto cuesta un trozo de 0,75 kg?", "€", [["", "16,80 × 0,75 = 12,6"]], "12.60"],
+["Dos ofertas", "Una tienda vende una mochila por 29,90 € y otra vende la misma por 24,95 €. ¿Cuánto ahorras si eliges la más barata?", "€", [["", "29,90 − 24,95 = 4,95"]], "4.95"],
+["El monedero", "Tienes 12,50 €. Compras dos rotuladores de 1,85 € cada uno. ¿Cuánto dinero te queda?", "€", [["Rotuladores", "2 × 1,85 = 3,7"], ["Saldo", "12,50 − 3,7 = 8,8"]], "8.80"],
+["En la pescadería", "Por 1,5 kg de pescado has pagado 13,20 €. ¿Cuánto cuesta el kilo?", "€/kg", [["", "13,20 ÷ 1,5 = 8,8"]], "8.80"],
+["Regalo compartido", "Cinco amigos compran un juego de 21,75 € y papel de regalo de 1,25 €. Si reparten el gasto por igual, ¿cuánto paga cada uno?", "€", [["Gasto total", "21,75 + 1,25 = 23"], ["Por persona", "23 ÷ 5 = 4,6"]], "4.60"],
+["El vale de descuento", "Compras tres camisetas de 8,95 € cada una y usas un vale de 4,50 € para toda la compra. ¿Cuánto pagas?", "€", [["Antes del descuento", "3 × 8,95 = 26,85"], ["Pago final", "26,85 − 4,50 = 22,35"]], "22.35"],
+["Paseo por Las Canteras", "Recorres 1,85 km hasta la playa y otros 2,6 km por el paseo. ¿Qué distancia llevas recorrida?", "km", [["", "1,85 + 2,6 = 4,45"]], "4.45"],
+["Hasta el mirador", "Una ruta mide 8,4 km. Ya has caminado 3,75 km. ¿Cuánto te falta para terminar?", "km", [["", "8,4 − 3,75 = 4,65"]], "4.65"],
+["La pista", "Una vuelta al circuito mide 0,65 km. ¿Cuántos kilómetros recorres en siete vueltas?", "km", [["", "0,65 × 7 = 4,55"]], "4.55"],
+["En bicicleta", "Una ciclista recorre 32,4 km en 1,8 horas. ¿Cuál es su velocidad media en kilómetros por hora?", "km/h", [["", "32,4 ÷ 1,8 = 18"]], "18"],
+["Relevo escolar", "Cuatro corredores se reparten por igual una carrera de 5,8 km. ¿Qué distancia corre cada uno?", "km", [["", "5,8 ÷ 4 = 1,45"]], "1.45"],
+["El bono de guagua", "En tu bono quedan 10 €. Cada viaje descuenta 1,35 €. ¿Qué saldo tendrás después de seis viajes?", "€", [["Coste de los viajes", "6 × 1,35 = 8,1"], ["Saldo", "10 − 8,1 = 1,9"]], "1.90"],
+["Salto de longitud", "En su primer salto, Inés alcanza 3,08 m. En el segundo llega a 3,4 m. ¿Cuántos metros mejora su marca?", "m", [["", "3,4 − 3,08 = 0,32"]], "0.32"],
+["Ida y vuelta", "De casa al parque hay 0,85 km y del parque al polideportivo, 1,35 km. Si vas al polideportivo pasando por el parque y vuelves por el mismo camino, ¿cuánto recorres en total?", "km", [["Ida", "0,85 + 1,35 = 2,2"], ["Recorrido total", "2,2 × 2 = 4,4"]], "4.4"],
+["El entrenamiento", "Sara quiere correr 15 km esta semana. El lunes corre 4,75 km y el miércoles, 5,6 km. ¿Cuánto debe correr el viernes para completar su objetivo?", "km", [["Distancia acumulada", "4,75 + 5,6 = 10,35"], ["Distancia pendiente", "15 − 10,35 = 4,65"]], "4.65"],
+["Ritmo de natación", "Un nadador tarda 38,6 s, 40,2 s y 39,1 s en tres largos. ¿Cuál es el tiempo medio por largo?", "s", [["Tiempo total", "38,6 + 40,2 + 39,1 = 117,9"], ["Media", "117,9 ÷ 3 = 39,3"]], "39.3"],
+["Batido de frutas", "Mezclas 0,75 L de leche y 0,45 L de zumo. Si los volúmenes se suman, ¿cuántos litros de batido obtienes?", "L", [["", "0,75 + 0,45 = 1,2"]], "1.20"],
+["El saco de harina", "De un saco de 5 kg se usan 1,875 kg de harina. ¿Cuántos kilos quedan?", "kg", [["", "5 − 1,875 = 3,125"]], "3.125"],
+["Bandejas de galletas", "Cada bandeja necesita 0,225 kg de masa. ¿Cuántos kilos de masa necesitas para ocho bandejas?", "kg", [["", "0,225 × 8 = 1,8"]], "1.8"],
+["Botellas de zumo", "Envasas 6,75 L de zumo en botellas de 0,75 L sin que sobre zumo. ¿Cuántas botellas llenas?", "botellas", [["", "6,75 ÷ 0,75 = 9"]], "9"],
+["El desayuno del equipo", "Repartes 2,4 kg de yogur en 16 cuencos iguales. ¿Cuántos kilos de yogur lleva cada cuenco?", "kg", [["", "2,4 ÷ 16 = 0,15"]], "0.15"],
+["Papas para el comedor", "Se compran 12,5 kg de papas a 1,64 € el kilo. ¿Cuánto cuesta el pedido?", "€", [["", "12,5 × 1,64 = 20,5"]], "20.50"],
+["La jarra de limonada", "Una jarra contiene 1,8 L. Sirves cinco vasos de 0,25 L cada uno. ¿Cuántos litros quedan en la jarra?", "L", [["Cantidad servida", "5 × 0,25 = 1,25"], ["Cantidad restante", "1,8 − 1,25 = 0,55"]], "0.55"],
+["Receta de gofio", "Para cuatro raciones se usan 0,18 kg de gofio. ¿Cuántos kilos se necesitan para diez raciones del mismo tamaño?", "kg", [["Una ración", "0,18 ÷ 4 = 0,045"], ["Diez raciones", "0,045 × 10 = 0,45"]], "0.45"],
+["El peso de la caja", "Una caja llena de naranjas pesa 8,65 kg. La caja vacía pesa 0,55 kg. Si repartes las naranjas en tres bolsas por igual, ¿cuánto pesa la fruta de cada bolsa?", "kg", [["Solo fruta", "8,65 − 0,55 = 8,1"], ["Por bolsa", "8,1 ÷ 3 = 2,7"]], "2.7"],
+["Sopa para la excursión", "Hay 3,6 L de sopa en una olla y 2,4 L en otra. ¿Cuántas raciones de 0,3 L puedes servir entre las dos?", "raciones", [["Sopa disponible", "3,6 + 2,4 = 6"], ["Número de raciones", "6 ÷ 0,3 = 20"]], "20"],
+["La cinta del mural", "Para decorar un mural unes tres cintas de 1,25 m, 0,8 m y 1,075 m sin superponerlas. ¿Cuánto mide la cinta resultante?", "m", [["", "1,25 + 0,8 + 1,075 = 3,125"]], "3.125"],
+["El huerto", "Un bancal rectangular mide 3,5 m de largo y 1,2 m de ancho. ¿Qué superficie ocupa?", "m²", [["", "3,5 × 1,2 = 4,2"]], "4.2"],
+["Taller de pulseras", "Dispones de 4,5 m de cordón. Cada pulsera requiere 0,18 m, incluido el nudo. ¿Cuántas pulseras puedes hacer sin desperdiciar cordón?", "pulseras", [["", "4,5 ÷ 0,18 = 25"]], "25"],
+["El termómetro", "A primera hora hay 17,8 °C en el patio. Al mediodía hay 24,35 °C. ¿Cuántos grados ha subido la temperatura?", "°C", [["", "24,35 − 17,8 = 6,55"]], "6.55"],
+["La estantería", "En una pared de 2,75 m se colocan dos estanterías de 1,15 m de ancho cada una, una junto a otra. ¿Cuántos metros de pared quedan libres a lo ancho?", "m", [["Ancho ocupado", "2 × 1,15 = 2,3"], ["Ancho libre", "2,75 − 2,3 = 0,45"]], "0.45"],
+["Marco de una lámina", "Una lámina rectangular mide 0,85 m de largo y 0,55 m de ancho. ¿Cuántos metros de listón necesitas para rodear sus cuatro lados sin desperdicio?", "m", [["Dos lados contiguos", "0,85 + 0,55 = 1,4"], ["Perímetro", "1,4 × 2 = 2,8"]], "2.8"],
+["Pintura para el aula", "Un litro de pintura cubre 8,5 m². ¿Cuántos litros necesitas para dar una mano a una pared de 21,25 m²?", "L", [["", "21,25 ÷ 8,5 = 2,5"]], "2.5"],
+["La impresora 3D", "Cada pieza necesita 12,75 g de material. Si hay 200 g disponibles, ¿cuántos gramos quedan tras imprimir doce piezas sin pérdidas?", "g", [["Material utilizado", "12 × 12,75 = 153"], ["Material restante", "200 − 153 = 47"]], "47"],
+["La maqueta", "En una maqueta, cada centímetro representa 2,5 m reales. Una calle mide 7,6 cm en la maqueta. ¿Cuántos metros mide en realidad?", "m", [["", "7,6 × 2,5 = 19"]], "19"],
+["El mercadillo", "La clase vende 24 marcapáginas a 1,25 € cada uno. El material costó 8,40 €. Si el beneficio se reparte por igual entre tres proyectos, ¿cuánto recibe cada uno?", "€", [["Ventas", "24 × 1,25 = 30"], ["Beneficio", "30 − 8,40 = 21,6"], ["Por proyecto", "21,6 ÷ 3 = 7,2"]], "7.20"],
+["Riego por goteo", "Cada gotero suministra 1,6 L por hora. ¿Cuántos litros aportan en total cinco goteros en 2,5 horas?", "L", [["Un gotero en 2,5 horas", "1,6 × 2,5 = 4"], ["Cinco goteros", "4 × 5 = 20"]], "20"],
+["El depósito", "Un depósito contiene 85,5 L. Se usan 23,75 L para regar y después se añaden 12,8 L de agua de lluvia. ¿Cuántos litros hay al final?", "L", [["Tras el riego", "85,5 − 23,75 = 61,75"], ["Tras la lluvia", "61,75 + 12,8 = 74,55"]], "74.55"],
+["Recogida de papel", "Tres clases recogen 14,6 kg, 17,25 kg y 13,15 kg de papel. ¿Cuántos kilos les faltan entre todas para alcanzar los 50 kg?", "kg", [["Papel recogido", "14,6 + 17,25 + 13,15 = 45"], ["Hasta la meta", "50 − 45 = 5"]], "5"],
+["Placas solares", "El colegio genera 18,45 kWh el lunes, 21,3 kWh el martes y 19,65 kWh el miércoles. ¿Cuánta energía genera de media al día durante esos tres días?", "kWh", [["Energía total", "18,45 + 21,3 + 19,65 = 59,4"], ["Media diaria", "59,4 ÷ 3 = 19,8"]], "19.8"],
+["La factura de la luz", "Una familia consume 125,5 kWh a 0,20 € por kWh. Se añaden 6,75 € de cuota fija. Si no hay otros cargos, ¿cuánto paga?", "€", [["Consumo", "125,5 × 0,20 = 25,1"], ["Total", "25,1 + 6,75 = 31,85"]], "31.85"],
+["Ahorro de agua", "Antes se usaban 9,5 L de agua por minuto y ahora se usan 6,25 L por minuto. ¿Cuántos litros se ahorran en una ducha de seis minutos?", "L", [["Ahorro por minuto", "9,5 − 6,25 = 3,25"], ["En seis minutos", "3,25 × 6 = 19,5"]], "19.5"],
+["La compostera", "Se mezclan 7,35 kg de restos vegetales y 2,25 kg de hojas secas. La mezcla se reparte por igual entre ocho compostadoras. ¿Cuántos kilos recibe cada una?", "kg", [["Mezcla", "7,35 + 2,25 = 9,6"], ["Por compostadora", "9,6 ÷ 8 = 1,2"]], "1.2"],
+["La furgoneta", "Una furgoneta consume 6,4 L cada 100 km. Si mantiene ese consumo, ¿cuántos litros gasta en un recorrido de 175 km?", "L", [["Litros por kilómetro", "6,4 ÷ 100 = 0,064"], ["En 175 km", "0,064 × 175 = 11,2"]], "11.2"],
+["Jabón a granel", "Llenas cuatro envases de 0,75 L con jabón a 2,85 € el litro. Si pagas con 10 €, ¿cuánto te devuelven?", "€", [["Litros comprados", "4 × 0,75 = 3"], ["Coste", "3 × 2,85 = 8,55"], ["Vuelta", "10 − 8,55 = 1,45"]], "1.45"],
+["Excursión a la cumbre", "Para 24 escolares se contrata una guagua por 156,60 € en total. Cada entrada cuesta 3,85 €. El colegio aporta 45 € al gasto total. Si el resto se reparte por igual, ¿cuánto paga cada escolar?", "€", [["Entradas", "24 × 3,85 = 92,4"], ["Gasto total", "92,4 + 156,60 = 249"], ["Tras la ayuda", "249 − 45 = 204"], ["Por escolar", "204 ÷ 24 = 8,5"]], "8.50"]
+];
+const TEMAS = ['Compras y dinero','Viajes y deporte','Cocina y alimentos','En el colegio','Recursos y entorno'];
+const MAESTROS = [['Candelaria',1],['Doramas',0],['Yaiza',1],['Ayoze',0],['Guacimara',1],['Airam',0],['Nayra',1],['Tenesor',0],['Idaira',1],['Rayco',0],['Dácil',1],['Acaymo',0],['Gara',1],['Yeray',0],['Carmen Rosa',1]];
+const HEROES = [
+  {n:'Gorra amarilla',skin:'#e8b48c',hair:'#4a2c1a',shirt:'#1a6fd0',hat:'#ffd21f',visor:1},
+  {n:'Coletas',skin:'#c98a5e',hair:'#2b1a12',shirt:'#e2452c',colas:1},
+  {n:'Pelo rizado',skin:'#8a5636',hair:'#1c1210',shirt:'#24a36b',rizos:1},
+  {n:'Melena rubia',skin:'#f3cba6',hair:'#e0aa3e',shirt:'#8c4fc4',melena:1}];
+
+const $ = id => document.getElementById(id);
+const CLAVE = 'bandaSanTelmo_v1', CLAVE_USADOS = 'bandaSanTelmo_usados_v1';
+const leer = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const escribir = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
+const calma = matchMedia('(prefers-reduced-motion:reduce)').matches ? .25 : 1;
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const mix = (a, b, t) => a + (b - a) * t;
+const azar = semilla => () => { semilla = semilla + 0x6D2B79F5 | 0; let t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mezcla = (a, b, t) => { const p = hex(a), q = hex(b); return 'rgb(' + p.map((v, i) => Math.round(mix(v, q[i], t))).join() + ')'; };
+
+
+
+/* ===== Plano del parque, calcado de una foto aérea. F pasa de píxeles de la foto a unidades del mapa ===== */
+const F = 2.2, f = v => v * F, pt = p => [p[0] * F, p[1] * F], poli = l => l.map(pt);
+const TEMPLETE = pt([310, 481]), QUIOSCO = pt([140, 206]), INICIO = pt([520, 1128]), MUNDO = [-70, -70, 1395, 1285].map(f), BARCO = pt([570, 852]);
+const PARQUE = poli([[66,190],[74,152],[104,122],[300,106],[760,62],[830,62],[858,100],[860,330],[812,336],[812,914],[858,918],[858,1092],[815,1128],[780,1148],[480,1164],[467,1130],[466,938],[425,900],[398,872],[205,868],[140,838],[95,797],[66,745]]);
+const JARDINES = [
+  [[222,148],[296,143],[304,230],[306,292],[280,345],[238,392],[190,408],[178,400],[178,345],[208,330],[222,300]],
+  [[112,285],[158,285],[160,415],[112,418]],
+  [[342,122],[690,92],[748,112],[762,170],[762,462],[690,420],[620,412],[440,408],[402,350],[362,262]],
+  [[112,464],[178,460],[178,530],[196,588],[150,612],[112,645]],
+  [[216,538],[250,528],[286,562],[288,592],[250,600],[226,578]],
+  [[414,447],[606,447],[668,492],[688,532],[684,592],[656,640],[652,706],[560,704],[474,696],[414,632]],
+  [[140,655],[235,630],[375,632],[412,654],[458,696],[300,686],[180,672]],
+  [[432,764],[506,764],[500,800],[486,858],[488,902],[446,862]],
+  [[524,752],[664,768],[664,808],[646,812],[562,778],[522,786]],
+  [[488,985],[530,990],[556,1012],[556,1034],[504,1082],[488,1062]],
+  [[728,796],[774,796],[774,802],[715,938],[712,930]],
+  [[720,992],[774,992],[774,1080]],
+  [[640,1000],[692,1000],[764,1108],[575,1092]]].map(poli);
+const CARPETA_AZUL = poli([[500,838],[518,800],[560,788],[645,822],[632,930],[545,914],[512,884]]), ROJO = [626, 1012, 82, 58].map(f);
+const PASO = [f(918), f(966)]; /* paso de peatones de la avenida */
+const ZONAS = [PARQUE, poli([[790,918],[975,918],[975,966],[790,966]]), poli([[962,440],[1006,440],[1006,1004],[962,1004]])];
+/* x, y en la foto; radio de la copa en el mapa */
+const ARBOLES = [[245,185,92],[266,222,86],[245,262,98],[272,300,82],[235,335,90],[208,380,68],[136,318,78],[136,380,72],[500,165,108],[600,140,92],[505,250,114],[498,342,108],[565,300,104],[570,222,98],[645,262,104],[705,272,98],[645,335,94],[712,335,92],[145,560,88],[252,565,82],[452,488,96],[520,488,106],[588,492,102],[645,528,96],[446,560,88],[612,565,104],[650,600,86],[620,662,98],[440,614,66],[508,548,84],[190,655,76],[250,655,86],[315,660,86],[378,660,76],[422,678,58],[468,796,84],[466,850,66],[630,786,78],[562,766,50],[518,1034,82],[728,1082,62],[606,1078,52],[165,795,82]].map(a => [f(a[0]), f(a[1]), a[2]]);
+const ALCORQUES = [ARBOLES[ARBOLES.length - 1]];
+const PALMERAS = [[804,120],[848,122],[804,166],[850,166],[806,214],[850,214],[808,260],[850,260],[806,316],[850,312],[804,408],[100,440],[84,662],[104,752],[352,150],[372,208],[398,268],[432,318],[548,115],[660,120],[752,205],[610,382],[455,394],[668,376],[738,420],[150,494],[748,812],[752,1008]].map(pt);
+const MESAS = [[192,268],[190,308]].map(pt);
+const PUESTOS = [[205,742],[92,266],[388,565],[674,862],[985,640],[752,610],[322,205],[592,1024],[560,429],[785,240],[152,440],[560,728],[790,1050],[985,500],[88,590]].map(pt);
+const QUIOSQUITOS = [[288,172,26,24,'#f3efe4','#b9ae9c'],[703,160,30,18,'#cfd3cc','#8f9a94'],[558,962,62,26,'#f7f7f2','#b9c3c6'],[748,962,60,24,'#f39a45','#fff4e2']].map(q => [...q.slice(0, 4).map(f), q[4], q[5]]);
+const ERMITA = [f(384) - 350, f(770), f(384), f(770) + 196];
+const SOLIDOS = [ERMITA, ...QUIOSQUITOS.slice(2).map(([x, y, w, h]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2])];
+const REDONDOS = [[...TEMPLETE, 122], [...QUIOSCO, 74], [...BARCO, 84], ...ALCORQUES.map(a => [a[0], a[1], 20]), ...MESAS.map(m => [...m, 32]), ...PALMERAS.map(p => [...p, 9])];
+const M = 17;
+const dentroDe = (l, x, y) => { let s = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[i], b = l[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) s = !s; } return s; };
+const alBorde = (l, x, y) => { let m = 1e9; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[j], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); m = Math.min(m, Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y)); } return m; };
+const CAJAS = JARDINES.map(l => [Math.min(...l.map(p => p[0])), Math.min(...l.map(p => p[1])), Math.max(...l.map(p => p[0])), Math.max(...l.map(p => p[1]))]);
+const enZona = (x, y) => ZONAS.some(z => dentroDe(z, x, y) && alBorde(z, x, y) > 7) || (x > f(792) && x < f(1000) && y > PASO[0] + 7 && y < PASO[1] - 7);
+const libre = (x, y) => enZona(x, y) && !SOLIDOS.some(r => x > r[0] - M && x < r[2] + M && y > r[1] - M && y < r[3] + M) && !REDONDOS.some(c => Math.hypot(x - c[0], y - c[1]) < c[2] + M) && !JARDINES.some((l, i) => { const c = CAJAS[i]; return x > c[0] - 24 && x < c[2] + 24 && y > c[1] - 24 && y < c[3] + 24 && (dentroDe(l, x, y) || alBorde(l, x, y) < M + 7); });
+
+/* camino más corto hasta el punto tocado */
+const CEL = 20, GW = 114, GH = 132, REJA = new Uint8Array(GW * GH);
+for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) REJA[j * GW + i] = libre(i * CEL + 10, j * CEL + 10) ? 1 : 0;
+const recto = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 7); for (let i = 1; i <= n; i++) if (!libre(mix(a[0], b[0], i / n), mix(a[1], b[1], i / n))) return false; return true; };
+function camino(a, b) {
+  const cercana = p => { let m = -1, md = 1e9; for (let k = 0; k < REJA.length; k++) if (REJA[k]) { const q = (k % GW * CEL + 10 - p[0]) ** 2 + ((k / GW | 0) * CEL + 10 - p[1]) ** 2; if (q < md) { md = q; m = k; } } return m; };
+  if (libre(...b) && recto(a, b)) return [b];
+  const s = cercana(a), t = cercana(b), de = new Int32Array(REJA.length).fill(-1), g = new Float32Array(REJA.length).fill(1e9), ab = [[0, s]]; g[s] = 0;
+  const h = k => Math.hypot(k % GW - t % GW, (k / GW | 0) - (t / GW | 0));
+  while (ab.length) {
+    let m = 0; for (let i = 1; i < ab.length; i++) if (ab[i][0] < ab[m][0]) m = i; const k = ab.splice(m, 1)[0][1]; if (k === t) break;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const q = k + dx + dy * GW; if (!REJA[q] || !REJA[k + dx] || !REJA[k + dy * GW]) continue; const c = g[k] + Math.hypot(dx, dy); if (c < g[q] - 1e-4) { g[q] = c; de[q] = k; ab.push([c + h(q), q]); } }
+  }
+  const l = []; for (let k = t; k >= 0 && k !== s; k = de[k]) l.unshift([k % GW * CEL + 10, (k / GW | 0) * CEL + 10]); if (libre(...b)) l.push(b);
+  const r = []; let p = a; for (let i = 0; i < l.length;) { let j = l.length - 1; while (j > i && !recto(p, l[j])) j--; r.push(l[j]); p = l[j]; i = j + 1; } return r;
+}
+
+/* ===== Figuras ===== */
+const PIEL = ['#f3cba6','#e8b48c','#c98a5e','#a86d45','#8a5636'], PELO = ['#2b1a12','#4a2c1a','#7a4a25','#e0aa3e','#1c1210','#b9b2aa'], VIVO = ['#e2452c','#ffd21f','#1a6fd0','#24a36b','#ff8fb0','#8c4fc4','#ff8a1f','#19b5c4','#ffffff'];
+
+const elipse = (g, x, y, a, b, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(.1, a), Math.max(.1, b), rot, 0, TAU); g.fill(); };
+const linea = (g, pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); };
+const enSitio = (g, x, y, a, k, f) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k); f(); g.restore(); };
+function persona(g, x, y, a, L, paso, k = 1) {
+  elipse(g, x + 5 * k, y + 7 * k, 19 * k, 16 * k, 'rgba(7,30,40,.24)');
+  enSitio(g, x, y, a, k, () => {
+    const z = Math.sin(paso) * 9;
+    elipse(g, z, -6, 7, 4.2, '#fff'); elipse(g, -z, 6, 7, 4.2, '#fff');
+    linea(g, [[0, -15], [-z * .9 + 3, -19]], L.shirt, 8); linea(g, [[0, 15], [z * .9 + 3, 19]], L.shirt, 8);
+    elipse(g, -z * 1.1 + 6, -20, 4.2, 4.2, L.skin); elipse(g, z * 1.1 + 6, 20, 4.2, 4.2, L.skin);
+    elipse(g, 0, 0, 10.5, 18, L.shirt); elipse(g, -3, 0, 6, 13, 'rgba(0,0,0,.1)');
+    if (L.maestro) { g.save(); g.translate(17, 17); g.rotate(-.35); g.fillStyle = '#7a4a25'; g.fillRect(-7, -9, 15, 19); g.fillStyle = '#fff'; g.fillRect(-5, -7, 11, 15); g.fillStyle = '#7fa3b0'; for (let i = 0; i < 4; i++) g.fillRect(-3, -5 + i * 3.4, 7, 1.2); g.restore(); }
+    if (L.melena) elipse(g, -7, 0, 11, 12, L.hair);
+    if (L.colas) { elipse(g, -4, -14, 6, 5, L.hair, .5); elipse(g, -4, 14, 6, 5, L.hair, -.5); }
+    elipse(g, 2.5, 0, 11, 11, L.skin); elipse(g, 13, 0, 2.6, 2.4, L.skin);
+    elipse(g, 7.5, -10, 2.6, 2, L.skin); elipse(g, 7.5, 10, 2.6, 2, L.skin);
+    elipse(g, -.5, 0, 11, 11.5, L.hair);
+    if (L.rizos) for (let i = 0; i < 9; i++) elipse(g, -1.5 + Math.cos(i * .7 + .8) * 10, Math.sin(i * .7 + .8) * 10.5, 4.6, 4.6, L.hair);
+    if (L.hat && L.ala) { elipse(g, 1, 0, 17, 17, L.hat); elipse(g, 0, 0, 10.5, 10.5, '#8a5a2b'); elipse(g, 0, 0, 9.5, 9.5, '#fbeab4'); }
+    else if (L.hat) { elipse(g, 11, 0, 8, 9, mezcla('#000000', L.hat.length === 7 ? L.hat : '#ffffff', .78)); elipse(g, 0, 0, 12, 12, L.hat); elipse(g, 0, 0, 2, 2, 'rgba(0,0,0,.25)'); }
+    else elipse(g, -3, -3, 5, 3.4, 'rgba(255,255,255,.16)', -.6);
+  });
+}
+
+function palmera(g, o, t) {
+  elipse(g, o.x + 14, o.y + 18, 36 * o.k, 34 * o.k, 'rgba(7,30,40,.2)');
+  enSitio(g, o.x, o.y, o.a + Math.sin(t * .7 + o.a) * .04, o.k, () => {
+    for (let i = 0; i < 11; i++) { g.save(); g.rotate(i * TAU / 11 + Math.sin(t + i) * .03); const c = i % 2 ? '#2f8a43' : '#43a552'; g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(20, -11, 45, 3); g.quadraticCurveTo(20, 9, 0, 0); g.fill(); linea(g, [[4, 0], [40, 2]], '#8fd07c', 1.2); g.restore(); }
+    elipse(g, 0, 0, 5, 5, '#8a5a2b');
+  });
+}
+
+const octo = (g, x, y, R, c, a = TAU / 16) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) g.lineTo(x + Math.cos(a + i * TAU / 8) * R, y + Math.sin(a + i * TAU / 8) * R); g.closePath(); g.fill(); };
+const caja = (g, x, y, w, h, c, r = 0) => { g.fillStyle = c; g.beginPath(); r && g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+function guagua(g, x, y, a, c, n) {
+  enSitio(g, x + 7, y + 10, a, 1, () => caja(g, -128, -40, 256, 80, 'rgba(20,30,35,.32)', 14));
+  enSitio(g, x, y, a, 1, () => {
+    const [c1, c2] = c ? ['#1698a8', '#e8f6f4'] : ['#ffcf1a', '#fff3b8'];
+    caja(g, 104, -47, 9, 10, '#26363c', 3); caja(g, 104, 37, 9, 10, '#26363c', 3);
+    caja(g, -128, -40, 256, 80, c1, 14); caja(g, -120, -34, 226, 68, c2, 9); caja(g, -120, -30, 220, 60, c1, 7); caja(g, 108, -33, 14, 66, '#173042', 6); caja(g, 111, -26, 4, 24, 'rgba(255,255,255,.5)', 2);
+    caja(g, -92, -20, 62, 40, 'rgba(255,255,255,.85)', 5); for (let i = 0; i < 5; i++) caja(g, -84 + i * 11, -14, 5, 28, 'rgba(20,50,60,.3)'); caja(g, 58, -14, 26, 28, 'rgba(255,255,255,.55)', 4);
+    g.fillStyle = c ? '#fff' : '#17252b'; g.font = '400 32px "Lilita One","Arial Black",Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(14, 0); if (Math.cos(a) < -.5) g.rotate(Math.PI); g.fillText(n, 0, 1); g.restore();
+    elipse(g, 122, -26, 4, 7, '#fffbe0'); elipse(g, 122, 26, 4, 7, '#fffbe0'); caja(g, -128, -32, 5, 13, '#e2452c', 2); caja(g, -128, 19, 5, 13, '#e2452c', 2);
+  });
+}
+function coche(g, x, y, a, c) {
+  enSitio(g, x + 5, y + 8, a, 1, () => caja(g, -52, -27, 104, 54, 'rgba(20,30,35,.32)', 16));
+  enSitio(g, x, y, a, 1, () => { caja(g, -52, -27, 104, 54, c, 16); caja(g, 8, -23, 20, 46, '#173042', 8); caja(g, -38, -22, 14, 44, '#173042', 6); caja(g, -26, -21, 36, 42, c, 6); caja(g, -22, -17, 28, 34, 'rgba(255,255,255,.22)', 6); elipse(g, 48, -17, 4, 6, '#fffbe0'); elipse(g, 48, 17, 4, 6, '#fffbe0'); elipse(g, -50, -18, 2.5, 6, '#e2452c'); elipse(g, -50, 18, 2.5, 6, '#e2452c'); });
+}
+function paloma(g, x, y, a, ala, k, alto) {
+  if (alto > 1) elipse(g, x + alto * .5, y + alto * .7, 9, 5, 'rgba(20,30,35,.18)', a); else elipse(g, x + 2, y + 3, 9, 5.5, 'rgba(20,30,35,.24)', a);
+  enSitio(g, x, y, a, k * (1 + alto / 160), () => { if (ala) [-1, 1].forEach(q => { g.fillStyle = '#a9b6be'; g.beginPath(); g.moveTo(5, 0); g.quadraticCurveTo(8, q * 12 * ala, -4, q * 22 * ala); g.quadraticCurveTo(-5, q * 8, -6, 0); g.fill(); }); caja(g, -15, -3, 9, 6, '#6a7a84', 2); elipse(g, 0, 0, 9.5, 5.6, '#8f9ea8'); if (!ala) { linea(g, [[-6, -4], [3, -4.6]], '#6a7a84', 1.6); linea(g, [[-6, 4], [3, 4.6]], '#6a7a84', 1.6); } elipse(g, 9, 0, 4.2, 3.8, '#4d6f73'); elipse(g, 13.5, 0, 2.2, 1.1, '#e79a3c'); });
+}
+function sentado(g, x, y, a, L) { enSitio(g, x, y, a, 1, () => { linea(g, [[0, -6], [18, -6]], L.pant || '#38505c', 8); linea(g, [[0, 6], [18, 6]], L.pant || '#38505c', 8); elipse(g, 21, -6, 5, 4, '#26363c'); elipse(g, 21, 6, 5, 4, '#26363c'); }); persona(g, x, y, a, L, 0, .88); }
+function banco(g, x, y, a) { enSitio(g, x, y, a, 1, () => { caja(g, -8, -44, 26, 96, 'rgba(60,40,20,.25)', 4); caja(g, -14, -48, 28, 96, '#5b3a1e', 4); for (let i = 0; i < 3; i++) caja(g, -6 + i * 6.5, -46, 5, 92, '#b97f45', 2); caja(g, -14, -46, 5, 92, '#8a5a2b', 2); }); }
+const copas = new Map();
+function copa(R, v) { /* laurel de Indias, dibujado una vez */
+  const id = R + ',' + v; let c = copas.get(id); if (c) return c; c = document.createElement('canvas'); const T = Math.ceil(R * 2.5 * K); c.width = c.height = T; const g = c.getContext('2d'), r = azar(v * 37 + 5); g.setTransform(K, 0, 0, K, T / 2, T / 2);
+  [['#1e5b36', 1, 26], ['#2a7443', .86, 26], ['#3b8f50', .68, 24], ['#56aa5c', .46, 16]].forEach(([col, k, n], z) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + r() * .4, q = Math.sqrt(r()) * R * k * .4 + R * k * .42, t = R * (.22 - z * .03) * (.8 + r() * .5); elipse(g, Math.cos(a) * q - z * 4, Math.sin(a) * q - z * 5, t, t * .92, col); } if (z < 3) elipse(g, -z * 4, -z * 5, R * k * .62, R * k * .6, col); });
+  for (let i = 0; i < 60; i++) { const a = r() * TAU, q = Math.sqrt(r()) * R * .9; elipse(g, Math.cos(a) * q - 4, Math.sin(a) * q - 5, 3.4, 1.8, r() < .5 ? 'rgba(190,230,140,.5)' : 'rgba(15,60,35,.4)', r() * 3); }
+  copas.set(id, c); return c;
+}
+/* instrumentos de la banda, delante del músico */
+const INSTR = [
+  g => { linea(g, [[14, 0], [34, 0]], '#e0a82a', 4); g.fillStyle = '#ffd45a'; g.beginPath(); g.moveTo(32, -2); g.lineTo(44, -10); g.lineTo(44, 10); g.lineTo(32, 2); g.fill(); },
+  g => { elipse(g, 26, 0, 14, 14, '#c23a22'); elipse(g, 26, 0, 11, 11, '#fff6e0'); linea(g, [[12, -12], [24, -4]], '#7a4a25', 2.5); linea(g, [[12, 12], [24, 4]], '#7a4a25', 2.5); },
+  g => { linea(g, [[16, 4], [22, -26]], '#7a4a25', 4); elipse(g, 15, 10, 9, 11, '#c9803a', .2); elipse(g, 16, 8, 3, 3, '#3a2412'); },
+  g => { linea(g, [[13, 0], [40, 5]], '#1c1210', 5); for (let i = 0; i < 4; i++) elipse(g, 19 + i * 5, 1 + i * .7, 1.3, 1.3, '#dfe6e8'); },
+  g => { elipse(g, 22, 4, 16, 14, '#e0a82a'); elipse(g, 26, 2, 11, 10, '#ffd45a'); elipse(g, 28, 1, 6, 5.5, '#8a5f10'); },
+  g => { linea(g, [[14, -12], [16, 18]], '#dfe6e8', 4); elipse(g, 15, 2, 1.6, 1.6, '#7f8d92'); }];
+const musico = i => ({ skin: PIEL[(i * 2) % 5], hair: PELO[(i * 3) % 6], shirt: '#1d3f8f', hat: '#17306e', visor: 1 });
+const sitioMusico = (i, n) => { const a = TAU / 16 + (n > 8 ? i * TAU / n : i * TAU / Math.max(n, 5)); return [Math.cos(a) * 119, Math.sin(a) * 119, a]; };
+
+const VIA_TRIANA = poli([[36,-200],[37,60],[38,745],[44,772],[58,800],[84,830],[120,856],[165,876],[250,896],[340,912],[374,922],[394,942],[406,975],[410,1040],[409,1480]]);
+/* ===== Capa fija ===== */
+const TEJADOS = ['#fbf3e2','#f3e3c3','#ffffff','#f2c9a5','#e9b08a','#f7dfa0','#d9e6e8','#eec3b5'], CASAS = [];
+const calleN = x => 80 - x * .0815; /* eje de la calle Muelle de Las Palmas, en la foto */
+(() => { const r = azar(21), poner = (x, y, w, h) => CASAS.push([f(x), f(y), f(w) - 4, f(h) - 4, r() * 8 | 0, r()]);
+  for (let x = -160; x < 850;) { const w = Math.min(58 + r() * 45, 856 - x); if (w < 25) break; const y = calleN(x) - 36; if (x + w < 2 || x > 66) { poner(x, y - 84, w, 84); poner(x, y - 170, w, 84); } x += w; if (x > 2 && x < 66) x = 68; }
+  for (let y = 122; y < 1330;) { const h = 58 + r() * 40; poner(-92, y, y > 860 ? 134 : 96, h); poner(-190, y, 96, h); y += h; }
+  for (let x = 108; x < 372;) { const w = Math.min(62 + r() * 34, 376 - x); if (w < 20) break; poner(x, 944 + (x - 108) * .05, w, 84); poner(x, 1032 + (x - 108) * .04, w, 92); poner(x, 1128, w, 92); poner(x, 1224, w, 92); x += w; }
+  for (let x = 440; x < 850;) { const w = Math.min(62 + r() * 40, 856 - x); if (w < 20) break; poner(x, 1228, w, 92); x += w; } })();
+function casa(g, [x, y, w, h, c, k]) {
+  caja(g, x + 12, y + 14, w, h, 'rgba(30,45,50,.3)'); caja(g, x, y, w, h, TEJADOS[c]); g.strokeStyle = 'rgba(90,60,30,.3)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.strokeStyle = 'rgba(90,60,30,.16)'; g.lineWidth = 4; g.strokeRect(x + 9, y + 9, w - 18, h - 18);
+  const mx = x + w / 2, my = y + h / 2;
+  if (k < .25) for (let i = 0; i < 3; i++) { caja(g, mx - 34 + i * 23, my - 26, 18, 32, '#1f4a78'); caja(g, mx - 34 + i * 23, my - 11, 18, 2, 'rgba(255,255,255,.4)'); }
+  else if (k < .5) { linea(g, [[mx - 40, my + 6], [mx + 36, my + 6]], '#7c8c92', 1.5); for (let i = 0; i < 5; i++) caja(g, mx - 36 + i * 14, my + 6, 10, 15, VIVO[(i + c) % 9]); caja(g, mx + 4, my - 40, 30, 28, 'rgba(90,60,30,.22)'); }
+  else if (k < .75) { caja(g, mx - 16, my - 26, 40, 36, 'rgba(60,80,90,.3)'); caja(g, mx - 20, my - 30, 40, 36, 'rgba(255,255,255,.6)'); elipse(g, mx - 38, my + 28, 10, 10, '#3b8f50'); elipse(g, mx - 20, my + 32, 7, 7, '#56aa5c'); }
+  else { elipse(g, mx - 14, my - 10, 12, 12, '#3b86b5'); elipse(g, mx - 16, my - 12, 8, 8, '#5aa5d2'); elipse(g, mx + 16, my - 10, 12, 12, '#d3dade'); }
+}
+
+const trazaPoli = (g, l) => { g.beginPath(); l.forEach(p => g.lineTo(p[0], p[1])); g.closePath(); };
+function jardin(g, l, n) {
+  g.lineJoin = 'round'; g.save(); g.translate(5, 7); trazaPoli(g, l); g.strokeStyle = 'rgba(70,50,25,.22)'; g.lineWidth = 14; g.stroke(); g.restore();
+  trazaPoli(g, l); g.strokeStyle = '#b3a893'; g.lineWidth = 15; g.stroke(); g.strokeStyle = '#e2d9c6'; g.lineWidth = 9; g.stroke(); g.fillStyle = '#6fb75a'; g.fill(); g.save(); g.clip(); g.strokeStyle = '#4d9a4f'; g.lineWidth = 16; g.stroke();
+  const r = azar(n * 13 + 3), c = CAJAS[n], w = c[2] - c[0], h = c[3] - c[1]; for (let i = 0; i < w * h / 620; i++) { const a = c[0] + r() * w, b = c[1] + r() * h; linea(g, [[a, b], [a + 2, b - 5]], r() < .5 ? '#5fa84f' : '#9ad47c', 1.6); }
+  if (n === 5) { g.fillStyle = '#b98a5c'; trazaPoli(g, poli([[540,565],[470,636],[562,642]])); g.fill(); caja(g, f(466), f(640), f(96), f(70), '#8fcf6c'); } /* claro de tierra y césped */
+  if (n === 10) { trazaPoli(g, poli([[732,800],[770,800],[717,926]])); g.fillStyle = '#a65f48'; g.fill(); }
+  g.restore(); const mx = (c[0] + c[2]) / 2, my = (c[1] + c[3]) / 2;
+  l.forEach((p, i) => { const q = l[(i + 1) % l.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let k = 26; k < L - 20; k += 30 + r() * 46) { let x = mix(p[0], q[0], k / L), y = mix(p[1], q[1], k / L); const D = Math.hypot(mx - x, my - y); x += (mx - x) / D * 15; y += (my - y) / D * 15; if (!dentroDe(l, x, y)) continue; const col = VIVO[(n * 2 + (k | 0) % 3 * 3) % 9]; for (let z = 0; z < 5; z++) elipse(g, x + Math.cos(z * 1.26) * 3.6, y + Math.sin(z * 1.26) * 3.6, 2.7, 2.7, col); elipse(g, x, y, 2.2, 2.2, col === '#ffd21f' ? '#fff' : '#ffd21f'); } });
+}
+function ermita(g) {
+  const [x, y, w, h] = [270, 1198, 350, 196];
+  
+  caja(g, x - 14, y + 18, w, h, 'rgba(50,40,30,.36)'); caja(g, x, y, w, h, '#fbf6ea'); /* muros encalados */
+  const tejas = (a, b, c, d, dir) => { caja(g, a, b, c, d, dir > 0 ? '#b9583a' : '#d0714c'); for (let i = 0; i < c / 9; i++) { caja(g, a + i * 9, b, 2.5, d, 'rgba(90,30,15,.28)'); caja(g, a + i * 9 + 4, b, 2, d, 'rgba(255,220,190,.22)'); } };
+  tejas(x + 96, y + 12, w - 126, (h - 24) / 2, -1); tejas(x + 96, y + h / 2, w - 126, (h - 24) / 2, 1); caja(g, x + 96, y + h / 2 - 4, w - 126, 8, '#8f3f27');
+  /* capilla mayor, cubierta a cuatro aguas */
+  const cx = x + 56, cy = y + h / 2, q = 46; caja(g, cx - q + 6, cy - q - 22 + 8, q * 2, q * 2 + 44, 'rgba(50,30,20,.25)'); [['#d0714c', [-1, -1], [1, -1]], ['#a94e32', [1, -1], [1, 1]], ['#b9583a', [1, 1], [-1, 1]], ['#dc8360', [-1, 1], [-1, -1]]].forEach(([c, a, b]) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + a[0] * q, cy + a[1] * (q + 22)); g.lineTo(cx + b[0] * q, cy + b[1] * (q + 22)); g.fill(); }); elipse(g, cx, cy, 6, 6, '#fbf6ea');
+  /* fachada con espadaña, campanas y puerta */
+  caja(g, x + w - 26, y - 6, 26, h + 12, '#8d8272'); caja(g, x + w - 22, y - 2, 18, h + 4, '#fbf6ea'); caja(g, x + w - 32, cy - 40, 34, 80, '#7d7263', 3); caja(g, x + w - 28, cy - 35, 26, 70, '#c9bda6', 3); [-18, 18].forEach(d => { elipse(g, x + w - 15, cy + d, 9, 9, '#6b4a12'); elipse(g, x + w - 16, cy + d - 1, 6, 6, '#e0a82a'); }); linea(g, [[x + w - 15, cy - 7], [x + w - 15, cy + 7]], '#3a2f25', 3); linea(g, [[x + w - 19, cy], [x + w - 9, cy]], '#3a2f25', 3);
+  for (let i = 0; i < 3; i++) caja(g, x + w + i * 5, cy - 36 + i * 5, 6, 72 - i * 10, ['#a79c89', '#bfb4a0', '#d6ccb8'][i]);
+}
+
+function quiosco(g) {
+  const x = 0, y = 0; elipse(g, x, y, 118, 118, '#d9bf92'); elipse(g, x, y, 112, 112, '#f1e2c0'); for (let i = 0; i < 24; i++) elipse(g, x + Math.cos(i * TAU / 24) * 101, y + Math.sin(i * TAU / 24) * 101, 5, 5, i % 2 ? '#2f7fae' : '#3b8f6b');
+  octo(g, x + 14, y + 18, 88, 'rgba(50,40,30,.34)');
+  for (let i = 0; i < 8; i += 2) enSitio(g, x, y, i * TAU / 8, 1, () => { for (let k = 0; k < 6; k++) caja(g, 72, -30 + k * 10, 25, 10, k % 2 ? '#fff' : '#3b8f6b'); }); /* toldos */
+  octo(g, x, y, 86, '#8d6d3c'); octo(g, x, y, 82, '#f7efda'); octo(g, x, y, 72, '#2f7fae'); octo(g, x, y, 60, '#f7efda');
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8, b = TAU / 16 + a; enSitio(g, x + Math.cos(a) * 61, y + Math.sin(a) * 61, a, 1, () => { [-12, 0, 12].forEach(d => { elipse(g, 0, d, 4, 4, '#ffd21f'); elipse(g, 0, d, 1.8, 1.8, '#e2452c'); }); }); elipse(g, x + Math.cos(b) * 78, y + Math.sin(b) * 78, 9, 9, '#3b8f6b'); elipse(g, x + Math.cos(b) * 78, y + Math.sin(b) * 78, 5, 5, '#ffd21f'); }
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#3b8f6b' : '#57ab84'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(TAU / 16 + i * TAU / 8) * 48, y + Math.sin(TAU / 16 + i * TAU / 8) * 48); g.lineTo(x + Math.cos(TAU / 16 + (i + 1) * TAU / 8) * 48, y + Math.sin(TAU / 16 + (i + 1) * TAU / 8) * 48); g.fill(); }
+  octo(g, x, y, 20, '#f7efda'); octo(g, x, y, 14, '#e0a82a'); elipse(g, x - 2, y - 2, 6, 6, '#fff3b8');
+}
+
+function mesas(g) { MESAS.forEach(([a, b], i) => { [0, 2.1, 4.2].forEach((q, k) => { const u = q + i + .5; sentado(g, a + Math.cos(u) * 34, b + Math.sin(u) * 34, u + Math.PI, { skin: PIEL[(i + k * 2) % 5], hair: PELO[(i * 2 + k) % 6], shirt: VIVO[(i * 3 + k) % 9], melena: (i + k) % 2 }); }); enSitio(g, a, b, .3 + i, 1, () => { caja(g, -20, -18, 48, 48, 'rgba(60,40,20,.22)', 4); caja(g, -24, -24, 48, 48, '#fdfdf8', 4); g.strokeStyle = '#d5dbd6'; g.lineWidth = 2; g.beginPath(); g.moveTo(-24, -24); g.lineTo(24, 24); g.moveTo(24, -24); g.lineTo(-24, 24); g.stroke(); elipse(g, 0, 0, 3, 3, '#8a5a2b'); }); }); }
+function barcoPirata(g) {
+  g.lineJoin = 'round'; trazaPoli(g, CARPETA_AZUL); g.strokeStyle = '#e9e4d6'; g.lineWidth = 16; g.stroke(); g.strokeStyle = '#7fb4cf'; g.lineWidth = 8; g.stroke(); g.fillStyle = '#7fb9d8'; g.fill(); g.save(); g.clip(); for (let i = 0; i < 9; i++) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 4; g.beginPath(); for (let x = f(495); x < f(650); x += 10) g.lineTo(x, f(790 + i * 18) + Math.sin(x * .05 + i) * 6); g.stroke(); } g.restore();
+  const [x, y] = BARCO, cas = (k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(98 * k, 0); g.quadraticCurveTo(50 * k, -52 * k, -70 * k, -44 * k); g.quadraticCurveTo(-90 * k, 0, -70 * k, 44 * k); g.quadraticCurveTo(50 * k, 52 * k, 98 * k, 0); g.fill(); };
+  enSitio(g, x + 10, y + 14, .08, 1, () => cas(1, 'rgba(20,50,70,.35)'));
+  enSitio(g, x, y, .08, 1, () => { cas(1, '#5b3a1e'); cas(.93, '#8a5a2b'); cas(.82, '#c9945a'); g.strokeStyle = 'rgba(91,58,30,.45)'; g.lineWidth = 2; for (let i = -3; i < 4; i++) { g.beginPath(); g.moveTo(-68, i * 10); g.lineTo(66 - Math.abs(i) * 11, i * 10); g.stroke(); }
+    caja(g, -74, -30, 34, 60, '#7a4a25', 5); caja(g, -70, -26, 26, 52, '#dcae74', 4); /* castillo de popa */ g.strokeStyle = '#e2452c'; g.lineWidth = 5; g.beginPath(); g.arc(-34, 0, 9, 0, TAU); g.stroke();
+    [[-46, 46], [-14, 46]].forEach(([a, b], i) => { caja(g, a + 4, b - 4, 20, 54, 'rgba(20,50,70,.28)', 9); caja(g, a, b - 8, 20, 54, i ? '#ffd21f' : '#fff', 9); caja(g, a + 5, b - 4, 10, 46, i ? '#ffe98a' : '#dfe8ea', 5); }); /* toboganes */
+    linea(g, [[24, -34], [24, 34]], '#5b3a1e', 5); g.fillStyle = '#fdfaf0'; g.beginPath(); g.moveTo(24, -32); g.quadraticCurveTo(44, 0, 24, 32); g.fill(); g.fillStyle = '#e2452c'; g.beginPath(); g.moveTo(31, -14); g.quadraticCurveTo(36, 0, 31, 14); g.lineTo(26, 14); g.lineTo(26, -14); g.fill(); elipse(g, 24, 0, 8, 8, '#5b3a1e'); elipse(g, 24, 0, 5, 5, '#e0a82a'); });
+}
+function estacion(g) {
+  caja(g, f(962), f(-120), f(1240 - 962), f(1500), '#c9c4b8'); caja(g, f(964), f(430), f(44), f(585), '#e6decb'); for (let y = 434; y < 1012; y += 15) linea(g, [[f(965), f(y)], [f(1006), f(y)]], 'rgba(120,110,90,.24)', 1.5);
+  /* plaza norte con la carpa en estrella */ const [x, y] = pt([1046, 258]); elipse(g, x, y, 118, 118, '#a8937a'); elipse(g, x, y, 110, 110, '#e3cfaf'); for (let i = 0; i < 24; i++) linea(g, [[x + Math.cos(i * TAU / 24) * 84, y + Math.sin(i * TAU / 24) * 84], [x + Math.cos(i * TAU / 24) * 108, y + Math.sin(i * TAU / 24) * 108]], 'rgba(140,100,60,.35)', 3);
+  const estrella = (dx, dy, k, c) => { for (let i = 0; i < 6; i++) { g.fillStyle = Array.isArray(c) ? c[i % 2] : c; g.beginPath(); g.moveTo(x + dx, y + dy); const a = i * TAU / 6; g.lineTo(x + dx + Math.cos(a - .52) * 34 * k, y + dy + Math.sin(a - .52) * 34 * k); g.lineTo(x + dx + Math.cos(a) * 82 * k, y + dy + Math.sin(a) * 82 * k); g.lineTo(x + dx + Math.cos(a + .52) * 34 * k, y + dy + Math.sin(a + .52) * 34 * k); g.fill(); } }; estrella(10, 14, 1, 'rgba(40,40,40,.25)'); estrella(0, 0, 1, ['#3f7fd0', '#e8f2fb']); elipse(g, x, y, 7, 7, '#fff');
+  caja(g, f(1072), f(430), f(150), f(585), '#59646a'); for (let i = 0; i <= 11; i++) caja(g, f(1078), f(448) + i * 110, 300, 4, 'rgba(255,255,255,.75)');
+  for (let y2 = -60; y2 < 1300; y2 += 40) elipse(g, f(1231), f(y2), 25, 25, y2 % 80 ? '#3b8f50' : '#2a7443');
+  [[1040, 1060], [1130, 1100], [1120, 340], [1160, 180]].forEach(([a, b], i) => { elipse(g, f(a), f(b), 66, 56, '#b3a893'); elipse(g, f(a), f(b), 60, 50, '#6fb75a'); elipse(g, f(a) - 14, f(b), 24, 24, '#2f7f46'); elipse(g, f(a) + 20, f(b) + 6, 20, 20, '#4da35a'); });
+}
+function marquesina(g) { const x = f(1009), y = f(436), w = f(60), h = f(572); caja(g, x + 14, y + 18, w, h, 'rgba(30,45,50,.3)', 6); caja(g, x, y, w, h, '#dfe5e4', 6); caja(g, x + 6, y + 6, w - 12, h - 12, '#33434a', 4); for (let k = y + 16; k < y + h - 12; k += 17) caja(g, x + 6, k, w - 12, 8, '#7f9199'); for (let i = 0; i < 11; i++) { const by = f(448) + 55 + i * 110; elipse(g, x + w - 18, by, 15, 15, '#17323c'); g.fillStyle = '#ffcf1a'; g.font = '800 17px Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, x + w - 18, by + 1); } }
+const BANCOS = [[336,196,Math.PI],[196,470,0],[402,470,Math.PI],[402,520,Math.PI],[250,424,-Math.PI/2],[500,424,Math.PI/2],[640,722,-Math.PI/2],[480,714,-Math.PI/2],[270,704,Math.PI/2],[652,740,-Math.PI/2],[706,560,0],[706,620,0],[706,680,0],[100,350,Math.PI],[100,500,Math.PI],[650,975,-Math.PI/2],[690,790,0],[540,942,Math.PI/2],[784,860,0]].map(b => [f(b[0]), f(b[1]), b[2]]).filter(b => PUESTOS.every(p => Math.hypot(p[0] - b[0], p[1] - b[1]) > 74) && libre(b[0], b[1]));
+BANCOS.forEach(b => SOLIDOS.push(Math.abs(Math.cos(b[2])) > .5 ? [b[0] - 8, b[1] - 42, b[0] + 8, b[1] + 42] : [b[0] - 42, b[1] - 8, b[0] + 42, b[1] + 8])); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) REJA[j * GW + i] = libre(i * CEL + 10, j * CEL + 10) ? 1 : 0;
+function calle(g, l, w) { linea(g, l, '#bdb4a2', w + 26); linea(g, l, '#6b757a', w); }
+function capaFija(g, x0, y0, x1, y1) {
+  const v = (x, y, w, h) => x < x1 && x + w > x0 && y < y1 && y + h > y0, vp = (x, y, w, h) => v(f(x), f(y), f(w), f(h));
+  caja(g, x0, y0, x1 - x0, y1 - y0, '#cfc7b6');
+  /* avenida marítima y mar */ if (x1 > f(1238)) { caja(g, f(1240), y0, f(92), y1 - y0, '#6b757a'); for (let y = Math.floor(y0 / 60) * 60; y < y1; y += 60) caja(g, f(1285), y, 4, 32, '#fff'); caja(g, f(1332), y0, 30, y1 - y0, '#dcd3bf'); caja(g, f(1332) + 30, y0, 1400, y1 - y0, '#1487aa'); }
+  /* Triana peatonal, al sur de la rotonda */ caja(g, f(44), f(850), f(62), f(620), '#d9b48c'); for (let y = 856; y < 1330; y += 20) for (let i = 0; i < 3; i++) caja(g, f(47 + i * 19), f(y), f(18), f(18.5), (y / 20 + i | 0) % 2 ? '#e8cba6' : '#dfbb93', 3);
+  if (x1 > f(955)) estacion(g);
+  /* calles */ calle(g, VIA_TRIANA, 104); calle(g, poli([[395, 1200], [930, 1188]]), 74); g.save(); g.beginPath(); g.rect(-900, -900, f(962) + 900, 6000); g.restore(); calle(g, poli([[-300, calleN(-300)], [1700, calleN(1700)]]), 128); caja(g, f(870), -900, f(92), 6000, '#6b757a'); linea(g, poli([[-300, calleN(-300)], [1700, calleN(1700)]]), '#6b757a', 128); linea(g, VIA_TRIANA, '#6b757a', 104);
+  g.setLineDash([32, 30]); g.lineCap = 'butt'; [poli([[90, calleN(90)], [850, calleN(850)]]), poli([[990, calleN(990)], [1230, calleN(1230)]]), poli([[917.5, 1500], [917.5, 990]]), poli([[917.5, 905], [917.5, 75]]), poli([[460, 1199], [850, 1190]])].forEach(l => { g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); l.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }); g.setLineDash([]);
+  for (let i = 0; i < 8; i++) caja(g, f(874) + i * 25, PASO[0], 14, PASO[1] - PASO[0], '#fff'); caja(g, f(874), PASO[1] + 16, f(84), 7, '#fff'); caja(g, f(874), f(70), f(84), 7, '#fff');
+  /* otros pasos de cebra */ const cebra = (x, y, a, n) => enSitio(g, f(x), f(y), a, 1, () => { for (let i = 0; i < n; i++) caja(g, (i - n / 2) * 18, -34, 10, 68, '#fff'); }); cebra(372, calleN(372), Math.PI / 2 - .08, 7); cebra(36, 640, 0, 6); cebra(106, 826, 2.2, 6); cebra(620, 1191, Math.PI / 2, 4);
+  CASAS.forEach(c => { if (v(c[0], c[1], c[2] + 20, c[3] + 20)) casa(g, c); });
+  if (vp(20, 840, 90, 90)) { const [a, b] = pt([62, 884]); elipse(g, a, b, 52, 52, '#c9ab84'); elipse(g, a, b, 44, 44, '#ecd9b4'); elipse(g, a, b, 14, 14, '#b98a5c'); elipse(g, a, b, 7, 7, '#e0a82a'); }
+  /* parque: aceras de color arena y paseos de hormigón */
+  g.lineJoin = 'round'; trazaPoli(g, PARQUE); g.strokeStyle = '#a59b88'; g.lineWidth = 10; g.stroke(); g.save(); g.clip(); caja(g, x0, y0, x1 - x0, y1 - y0, '#dcd6c8'); trazaPoli(g, PARQUE); g.strokeStyle = '#ecd9b4'; g.lineWidth = f(76); g.stroke(); caja(g, f(766), f(40), f(110), f(1100), '#ecd9b4'); caja(g, f(700), f(520), f(112), f(190), '#e6cfa6');
+  for (let j = Math.floor(y0 / 60); j <= y1 / 60; j++) for (let i = Math.floor(x0 / 60); i <= x1 / 60; i++) { const x = i * 60, y = j * 60; g.strokeStyle = 'rgba(130,110,75,.14)'; g.lineWidth = 2; g.strokeRect(x, y, 60, 60); const mx = x + 30, my = y + 30; if ((i + j) % 2 && dentroDe(PARQUE, mx, my) && (alBorde(PARQUE, mx, my) < f(40) || mx > f(766))) { g.fillStyle = 'rgba(190,120,75,.26)'; g.beginPath(); g.moveTo(mx, y + 12); g.lineTo(x + 48, my); g.lineTo(mx, y + 48); g.lineTo(x + 12, my); g.fill(); } }
+  /* plaza escalonada del este */ for (let i = 0; i < 5; i++) { g.strokeStyle = 'rgba(150,105,60,.35)'; g.lineWidth = 3; g.strokeRect(f(712 + i * 9), f(538 + i * 14), f(92 - i * 18), f(160 - i * 28)); }
+  g.restore();
+  /* rampa subterránea y coches aparcados */ if (vp(808, 330, 70, 600)) { caja(g, f(813), f(336), f(38), f(580), '#b9b2a2', 6); caja(g, f(817), f(341), f(30), f(570), '#4b555a', 4); const gr = g.createLinearGradient(0, f(341), 0, f(911)); gr.addColorStop(0, 'rgba(0,0,0,.1)'); gr.addColorStop(.55, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,.05)'); g.fillStyle = gr; g.fillRect(f(817), f(341), f(30), f(570)); caja(g, f(851), f(336), f(19), f(580), '#8b9498'); }
+  caja(g, f(858), f(90), f(12), f(246), '#d3cab7'); [475, 527, 579, 631, 683, 800, 852].forEach((y, i) => { if (vp(845, y - 40, 40, 80)) coche(g, f(864) - 6, f(y), -Math.PI / 2, ['#ffffff','#26363c','#e8ecee','#8c98a0','#ffffff','#e2452c','#1a6fd0'][i]); });
+  /* plazas del templete y del quiosco */ { const [x, y] = TEMPLETE; elipse(g, x, y, 170, 170, 'rgba(201,131,90,.5)'); elipse(g, x, y, 162, 162, '#ece3cf'); for (let i = 0; i < 24; i++) { const a = i * TAU / 24; linea(g, [[x + Math.cos(a) * 134, y + Math.sin(a) * 134], [x + Math.cos(a) * 158, y + Math.sin(a) * 158]], 'rgba(201,131,90,.55)', 4); }
+    enSitio(g, x, y, 0, .8, () => { octo(g, 14, 18, 154, 'rgba(50,40,30,.3)'); [[158, '#8f8574'], [153, '#cbbfa9'], [146, '#a99d88'], [141, '#e6dcc6']].forEach(([R, c]) => octo(g, 0, 0, R, c)); for (let i = 0; i < 8; i++) { const a = TAU / 16 + i * TAU / 8, b = a + TAU / 8, p = [Math.cos(a) * 138, Math.sin(a) * 138], q = [Math.cos(b) * 138, Math.sin(b) * 138]; if (i !== 1) linea(g, [p, q], '#2c5d4c', 4); elipse(g, ...p, 7, 7, '#2c5d4c'); elipse(g, ...p, 4, 4, '#e0a82a'); } }); }
+  JARDINES.forEach((l, n) => { const c = CAJAS[n]; if (v(c[0] - 20, c[1] - 20, c[2] - c[0] + 40, c[3] - c[1] + 40)) jardin(g, l, n); });
+  /* zona infantil roja */ if (vp(610, 1000, 110, 90)) { caja(g, ...ROJO, '#8f3426', 12); caja(g, ROJO[0] + 4, ROJO[1] + 4, ROJO[2] - 8, ROJO[3] - 8, '#cf5a43', 10); }
+  if (vp(485, 770, 180, 180)) barcoPirata(g);
+  if (vp(190, 745, 230, 140)) enSitio(g, ERMITA[0], ERMITA[1], 0, 1, () => { g.translate(620, -1198); g.scale(-1, 1); ermita(g); });
+  if (vp(70, 130, 150, 160)) enSitio(g, ...QUIOSCO, 0, .87, () => quiosco(g)); if (vp(150, 240, 90, 100)) mesas(g);
+  ALCORQUES.forEach(([x, y]) => { elipse(g, x, y, 34, 34, '#b9ae9c'); elipse(g, x, y, 28, 28, '#8a6b48'); elipse(g, x, y, 15, 15, '#5b3a1e'); });
+  QUIOSQUITOS.forEach(([x, y, w, h, c, d]) => { caja(g, x - w / 2 + 8, y - h / 2 + 11, w, h, 'rgba(50,40,30,.3)', 5); caja(g, x - w / 2, y - h / 2, w, h, d, 5); caja(g, x - w / 2 + 4, y - h / 2 + 4, w - 8, h - 8, c, 4); for (let k = x - w / 2 + 16; k < x + w / 2 - 12; k += 22) caja(g, k, y - h / 2 + 4, 9, h - 8, d); });
+  BANCOS.forEach((b, i) => { if (!v(b[0] - 60, b[1] - 60, 120, 120)) return; banco(g, b[0], b[1], b[2]); if (i % 3 !== 2) { const q = i % 2 ? 18 : -18; sentado(g, b[0] - Math.sin(b[2]) * q, b[1] + Math.cos(b[2]) * q, b[2], { skin: PIEL[i % 5], hair: PELO[(i + 3) % 6], shirt: VIVO[(i * 2 + 1) % 9], hat: i % 4 === 0 ? '#e9ddc0' : null, ala: 1, melena: i % 2 }); } });
+  for (let i = 0; i < 6; i++) { const x = f(1000), y = f(470) + i * 205; if (v(x - 40, y - 40, 80, 80)) persona(g, x, y, .2, { skin: PIEL[i % 5], hair: PELO[i % 6], shirt: VIVO[(i + 2) % 9], melena: i % 2 }, 0, .9); }
+}
+
+/* ===== Cámara y losetas ===== */
+const cv = $('mapa'), ctx = cv.getContext('2d'), LOS = 512;
+let vw = 0, vh = 0, K = 1, dpr = 1, losetas = new Map(), camX = 0, camY = 0;
+function medir() {
+  vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  const z = clamp(Math.sqrt(vw * vh) / 850, .72, 1.6), k = Math.round(LOS * z * dpr) / LOS;
+  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+  if (k !== K || !losetas.size) { K = k; losetas.clear(); }
+}
+function loseta(i, k) {
+  const id = i + ',' + k; let c = losetas.get(id);
+  if (c) { losetas.delete(id); losetas.set(id, c); return c; }
+  c = document.createElement('canvas'); c.width = c.height = Math.round(LOS * K);
+  const g = c.getContext('2d'); g.setTransform(K, 0, 0, K, -i * LOS * K, -k * LOS * K); capaFija(g, i * LOS, k * LOS, (i + 1) * LOS, (k + 1) * LOS);
+  losetas.set(id, c); if (losetas.size > 26) losetas.delete(losetas.keys().next().value);
+  return c;
+}
+
+
+
+/* ===== Vida del parque ===== */
+const E = { maestros: [], palomas: [], paseantes: [], hojas: [] };
+(() => { const r = azar(17), el = a => a[r() * a.length | 0];
+  const RUTAS = [[[79,700],[79,165],[112,136],[748,76],[786,112],[790,1096],[770,1126],[482,1146],[476,942],[424,884],[408,756],[88,716]], [[388,428],[398,560],[372,612],[235,614],[204,560],[198,468],[232,428]], [[88,712],[700,730],[694,920],[500,1128],[696,918],[752,726],[748,520],[618,429],[398,428],[92,440]], [[796,700],[796,938],[985,941],[985,470],[985,946],[798,946]]].map(poli);
+  for (let i = 0; i < 21; i++) { const ruta = RUTAS[i % 4], L = []; let t = 0; ruta.forEach((p, k) => { const q = ruta[(k + 1) % ruta.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); L.push([p, q, t, d]); t += d; }); E.paseantes.push({ L, t, pos: r() * t, v: 32 + r() * 30, dir: i % 4 === 3 || r() < .5 ? 1 : -1, off: r() * 26 - 13, a: 0, peat: i % 4 === 3, look: { skin: el(PIEL), hair: el(PELO), shirt: el(VIVO), melena: r() < .4, hat: r() < .2 ? el(VIVO) : null, visor: 1 }, k: r() < .2 ? .72 : .9 }); }
+  for (let i = 0; i < 30; i++) { const c = [[372,606],[225,430],[752,650],[120,722]].map(pt)[i % 4]; E.palomas.push({ x: c[0] + (r() - .5) * 150, y: c[1] + (r() - .5) * 90, a: r() * TAU, f: r() * 9, vuelo: 0 }); }
+  for (let i = 0; i < 18; i++) E.hojas.push({ i, f: r() * 9, a: ARBOLES[i % ARBOLES.length] });
+})();
+/* tráfico: cada carril es una línea con sus paradas (semáforos y paso de peatones) */
+const carril = (l, n, sem, c) => { const T = []; let t = 0; for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); T.push([l[i - 1], l[i], t, d]); t += d; } const r = azar(c); return { T, t, sem, v: Array.from({ length: n }, (_, i) => ({ p: i * t / n + r() * 150, bus: c < 43 && (i + c) % 2 === 0, c: ['#e2452c','#ffffff','#1a6fd0','#8c98a0','#26363c','#24a36b'][(i * 5 + c) % 6], n: [1, 12, 25, 17, 2, 33][(i + c) % 6], g: i % 4 === 2 ? 1 : 0, u: 0 })) }; };
+const enVia = (c, p) => { p = (p % c.t + c.t) % c.t; const s = c.T.find(q => p <= q[2] + q[3]) || c.T[c.T.length - 1], k = (p - s[2]) / s[3]; return [mix(s[0][0], s[1][0], k), mix(s[0][1], s[1][1], k), Math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0])]; };
+const CARRILES = [carril(poli([[895, 1460], [895, -260]]), 5, 0, 40), carril(poli([[940, 1460], [940, -260]]), 5, 0, 41), carril(poli([[1620, calleN(1620)], [-260, calleN(-260)]]), 5, 1, 42), carril(VIA_TRIANA, 6, 0, 43)];
+CARRILES[0].alto = CARRILES[1].alto = f(1460 - 74); CARRILES[0].paso = CARRILES[1].paso = f(1460) - PASO[1] - 22; CARRILES[2].altos = [f(1620 - 985), f(1620 - 82)]; CARRILES[3].alto = f(200 + 28);
+const faseSem = t => { t %= 26; return t < 12 ? 0 : t < 15 ? 2 : t < 22 ? 1 : 2; }; /* 0 avenida y Triana, 1 calle Muelle de Las Palmas, 2 todo en rojo */
+const cruzando = (x, y) => x > f(858) && x < f(972) && y > PASO[0] - 24 && y < PASO[1] + 24;
+function trafico(dt, t) {
+  const sem = faseSem(t), gente = (J && cruzando(J.x, J.y)) || E.paseantes.some(p => p.peat && cruzando(p.x, p.y));
+  CARRILES.forEach(c => {
+    const stops = sem === c.sem ? [] : c.altos || [c.alto]; if (c.paso && gente) stops.push(c.paso);
+    c.v.forEach(o => { const m = o.bus ? 128 : 52, fr = o.p + m; let max = 190; stops.forEach(s => { const d = s - fr; if (d > -14) max = Math.min(max, Math.max(0, d * 1.7)); }); c.v.forEach(q => { if (q === o) return; let d = q.p - (q.bus ? 128 : 52) - fr; if (d < -c.t / 2) d += c.t; if (d > -40) max = Math.min(max, Math.max(0, (d - 26) * 1.6)); });
+      if (J) { const [x, y, a] = enVia(c, o.p), dx = (J.x - x) * Math.cos(a) + (J.y - y) * Math.sin(a), dy = Math.abs(-(J.x - x) * Math.sin(a) + (J.y - y) * Math.cos(a)); if (dy < 62 && dx > 0 && dx < m + 130 && cruzando(J.x, J.y)) max = Math.min(max, Math.max(0, (dx - m - 34) * 1.6)); }
+      o.u += clamp(max - o.u, -420 * dt, 130 * dt); if (max < .5) o.u = 0; o.p = (o.p + o.u * dt) % c.t; });
+  });
+}
+function vida(dt, t) {
+  trafico(dt, t);
+  E.paseantes.forEach(p => { p.pos = (p.pos + p.v * p.dir * dt + p.t) % p.t; const s = p.L.find(l => p.pos >= l[2] && p.pos <= l[2] + l[3]) || p.L[0], q = (p.pos - s[2]) / s[3], a = Math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]); p.x = mix(s[0][0], s[1][0], q) - Math.sin(a) * p.off; p.y = mix(s[0][1], s[1][1], q) + Math.cos(a) * p.off; const o = a + (p.dir < 0 ? Math.PI : 0); p.a += Math.atan2(Math.sin(o - p.a), Math.cos(o - p.a)) * Math.min(1, dt * 6); });
+  E.palomas.forEach(o => { if (o.vuelo > 0) { o.vuelo -= dt * .7; const q = 1 - Math.max(0, o.vuelo); o.x = mix(o.x0, o.x1, q); o.y = mix(o.y0, o.y1, q); if (o.vuelo <= 0) o.vuelo = 0; return; }
+    if (J && Math.hypot(J.x - o.x, J.y - o.y) < 82) { const a = Math.atan2(o.y - J.y, o.x - J.x) + (Math.random() - .5) * 1.4; let b = null; for (let i = 0; i < 12 && !b; i++) { const w = a + i * .5 * (i % 2 ? 1 : -1), R = 210 + Math.random() * 160, q = [o.x + Math.cos(w) * R, o.y + Math.sin(w) * R]; if (libre(...q) && q[0] < f(805)) b = q; } if (!b) b = [o.x, o.y]; Object.assign(o, { vuelo: 1, x0: o.x, y0: o.y, x1: b[0], y1: b[1], a: Math.atan2(b[1] - o.y, b[0] - o.x) }); }
+    else if (Math.sin(t * .8 + o.f) > .75) { const nx = o.x + Math.cos(o.a) * 16 * dt, ny = o.y + Math.sin(o.a) * 16 * dt; if (libre(nx, ny)) { o.x = nx; o.y = ny; } else o.a += 2; } else if (Math.random() < dt * .25) o.a += (Math.random() - .5) * 2; });
+}
+
+/* ===== Partida ===== */
+let J = null, modo = 'inicio', tiempo = 0, ang = -Math.PI / 2, paso = 0, anda = 0, evitar = -1, activo = -1, chispas = [], tFin = 0;
+const teclas = new Set(); let dedo = null, ruta = [];
+const pendientes = () => J ? E.maestros.map((m, i) => i).filter(i => !J.res[i]) : [];
+const hechos = () => J.res.filter(Boolean), aciertos = () => J.res.filter(r => r && r.ok).length;
+const guardar = () => { if (J) escribir(CLAVE, J); };
+function norm(v) { v = v.trim().replace(/\s*(€|km\/h|km|kg|kWh|L|m²|m|g|s|°C)$/i, '').replace(',', '.'); if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)) return null; const [a, b = ''] = v.split('.'); return (a.replace(/^0+/, '') || '0') + '.' + b.replace(/0+$/, ''); }
+const coma = v => v.replace('.', ',');
+const solucion = d => d[3].map(([l, e]) => (l ? l + ': ' : '') + e).join('; ') + '. Resultado: ' + coma(d[4]) + ' ' + d[2];
+function sortear(n) { /* no repite problemas hasta haber usado los 50 */
+  let usados = leer(CLAVE_USADOS); if (!Array.isArray(usados)) usados = [];
+  const baraja = l => { for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; } return l; };
+  const todos = DATOS.map((_, i) => i); let l = baraja(todos.filter(i => !usados.includes(i)));
+  if (l.length < n) { const falta = n - l.length, extra = baraja(todos.filter(i => !l.includes(i))).slice(0, falta); usados = []; l = l.concat(extra); }
+  l = l.slice(0, n); escribir(CLAVE_USADOS, [...usados, ...l]); return l;
+}
+
+function objetivoCam() { const mx = vw * dpr / K / 2, my = vh * dpr / K / 2, lim = (v, a, b, m) => b - a < 2 * m ? (a + b) / 2 : clamp(v, a + m, b - m); return modo === 'concierto' ? [TEMPLETE[0], TEMPLETE[1] + 20] : [lim(J.x, MUNDO[0], MUNDO[2], mx), lim(J.y - 20, MUNDO[1], MUNDO[3], my)]; }
+function crearMaestros(n) { E.maestros = PUESTOS.slice(0, n).map(([x, y], i) => { const m = MAESTROS[i]; return { x, y, nombre: m[0], ella: m[1], look: { skin: PIEL[i % 4], hair: PELO[(i * 5 + 1) % 6], shirt: VIVO[(i * 4 + 3) % 8], hat: i % 3 === 0 ? '#f1dc9b' : null, ala: 1, melena: m[1] && i % 3 !== 0, maestro: 1 } }; }); }
+function arrancar(j) {
+  J = j; if (!libre(J.x, J.y)) [J.x, J.y] = INICIO; crearMaestros(J.n); modo = 'juego'; ruta = []; dedo = null; evitar = activo = -1; teclas.clear(); chispas = []; const c = objetivoCam(); camX = c[0]; camY = c[1];
+  ['inicio', 'fin', 'menu', 'reto'].forEach(i => { $(i).hidden = true; }); $('hud').hidden = false; marcador(); guardar(); cv.focus({ preventScroll: true });
+}
+function nueva() {
+  const n = +document.querySelector('[name=cuantos]:checked').value;
+  arrancar({ v: 1, nombre: $('nombre').value.trim(), pj: +document.querySelector('[name=pj]:checked').value, n, orden: sortear(n), res: Array(n).fill(null), tries: Array.from({ length: n }, () => []), x: INICIO[0], y: INICIO[1] }); ang = -Math.PI / 2;
+  avisar('Entra en el parque y busca a los maestros en el orden que quieras. Usa las flechas o toca el mapa.', 6.5);
+}
+let tAviso = 0;
+function avisar(txt, seg = 3.5) { $('aviso').textContent = txt; $('aviso').classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').classList.remove('on'), seg * 1000); }
+function marcador() { $('h-prog').textContent = hechos().length + ' de ' + J.n; $('h-ok').textContent = aciertos(); }
+
+/* ----- Problema ----- */
+function intentos() { const q = 3 - J.tries[activo].length; $('r-int').textContent = q === 1 ? 'Te queda 1 intento.' : 'Te quedan ' + q + ' intentos.'; }
+function abrirReto(i) {
+  activo = i; const m = E.maestros[i], id = J.orden[i], d = DATOS[id]; modo = 'reto'; ruta = []; dedo = null; teclas.clear(); $('aviso').classList.remove('on');
+  $('r-quien').textContent = (m.ella ? 'Maestra ' : 'Maestro ') + m.nombre + ' · ' + TEMAS[id / 10 | 0]; $('r-tit').textContent = d[0]; $('r-txt').textContent = d[1]; $('r-un').textContent = d[2];
+  $('r-in').value = ''; $('r-in').disabled = $('r-ok').disabled = false; $('r-fb').textContent = ''; $('r-fb').className = ''; $('r-sig').hidden = true; $('r-luego').hidden = false; intentos();
+  cara($('r-cara'), m.look, m.ella); $('reto').hidden = false; $('reto').scrollTop = 0; tono([523, 659]); if (matchMedia('(pointer:fine)').matches) $('r-in').focus();
+}
+function cara(c, L, ella) {
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 152, 152); g.scale(1.52, 1.52); g.fillStyle = '#8fe3d6'; g.fillRect(0, 0, 100, 100); elipse(g, 50, 104, 36, 28, L.shirt); if (ella) elipse(g, 50, 56, 32, 34, L.hair); g.fillStyle = L.skin; g.fillRect(42, 66, 16, 16);
+  elipse(g, 50, 50, 23, 26, L.skin); elipse(g, 27, 52, 4, 6, L.skin); elipse(g, 73, 52, 4, 6, L.skin); g.fillStyle = L.hair; g.beginPath(); g.ellipse(50, 40, 25, 21, 0, Math.PI, TAU); g.quadraticCurveTo(60, 32, 48, 34); g.quadraticCurveTo(34, 34, 25, 44); g.fill();
+  if (L.hat) { elipse(g, 50, 32, 40, 8, L.hat); g.fillStyle = '#fbeab4'; g.beginPath(); g.ellipse(50, 31, 23, 20, 0, Math.PI, TAU); g.fill(); g.fillStyle = '#8a5a2b'; g.fillRect(27, 26, 46, 5); }
+  elipse(g, 41, 51, 2.8, 3.4, '#17252b'); elipse(g, 59, 51, 2.8, 3.4, '#17252b'); g.strokeStyle = '#17252b'; g.lineWidth = 1.8; [41, 59].forEach(x => { g.beginPath(); g.arc(x, 51, 8, 0, TAU); g.stroke(); }); linea(g, [[49, 50], [51, 50]], '#17252b', 1.8); elipse(g, 50, 59, 3, 2.2, 'rgba(120,50,20,.35)'); g.strokeStyle = '#8c2f1e'; g.lineWidth = 2.6; g.beginPath(); g.arc(50, 61, 8.5, .35, Math.PI - .35); g.stroke();
+}
+
+function responder(e) {
+  e.preventDefault(); if (modo !== 'reto' || $('r-ok').disabled) return;
+  const v = $('r-in').value.trim(), d = DATOS[J.orden[activo]], fb = $('r-fb'), tr = J.tries[activo]; fb.className = '';
+  if (norm(v) === null) { fb.textContent = 'Escribe solo un número, por ejemplo 2,35.'; return; }
+  if (tr.some(t => norm(t) === norm(v))) { fb.textContent = 'Ese resultado ya lo has probado. Prueba con otro.'; $('r-in').select(); return; }
+  tr.push(v); const ok = norm(v) === norm(d[4]);
+  if (!ok && tr.length < 3) { fb.textContent = 'No es ' + v + '. Revisa la operación y la posición de la coma.'; intentos(); $('r-in').select(); tono([220, 196]); guardar(); return; }
+  J.res[activo] = { id: J.orden[activo], ok, tries: tr }; guardar(); marcador();
+  fb.className = ok ? 'bien' : 'mal'; fb.replaceChildren(); const poner = (t, x) => { const el = document.createElement(t); el.textContent = x; fb.append(el); };
+  poner('b', ok ? '¡Muy bien! Un músico sube al templete.' : 'Se acabaron los intentos. Se resuelve así:'); d[3].forEach(([l, op]) => poner('div', (l ? l + ': ' : '') + op)); poner('b', 'Resultado: ' + coma(d[4]) + ' ' + d[2]);
+  $('r-in').disabled = $('r-ok').disabled = true; $('r-int').textContent = ''; $('r-luego').hidden = true; $('r-sig').hidden = false; $('r-sig').focus({ preventScroll: true }); $('r-sig').scrollIntoView({ block: 'nearest' });
+  const m = E.maestros[activo]; if (ok) { tono([523, 659, 784, 1047]); for (let i = 0; i < 34; i++) chispas.push({ x: m.x, y: m.y, a: Math.random() * TAU, v: 60 + Math.random() * 190, t: 0, c: VIVO[i % 9] }); } else tono([262, 220, 175]);
+}
+function cerrarReto() {
+  $('reto').hidden = true; modo = 'juego'; cv.focus({ preventScroll: true }); const q = pendientes().length;
+  if (!$('r-sig').hidden) avisar(q ? (q === 1 ? 'Te queda un maestro por encontrar.' : 'Te quedan ' + q + ' maestros por encontrar.') : 'La banda te espera. ¡Ve al templete, en el centro del parque!', 4.5); else evitar = activo;
+}
+function concierto() {
+  modo = 'concierto'; tFin = 0; ruta = []; dedo = null; teclas.clear(); const q = aciertos(); avisar(q ? '¡Empieza el concierto! Tocan ' + (q === 1 ? '1 músico.' : q + ' músicos.') : 'Hoy no hay banda. Repasa los problemas y vuelve a intentarlo.', 4); tono([392, 523, 523, 659, 587, 523, 587, 659, 523, 523, 659, 784, 880], .24);
+  if (q) for (let i = 0; i < 110; i++) chispas.push({ x: TEMPLETE[0], y: TEMPLETE[1], a: Math.random() * TAU, v: 90 + Math.random() * 330, t: -Math.random() * 2.4, c: VIVO[i % 9] });
+}
+function terminar() {
+  modo = 'fin'; $('hud').hidden = true; const ok = aciertos(), prim = J.res.filter(r => r.ok && r.tries.length === 1).length;
+  $('f-tit').textContent = ok ? '¡Vaya banda' + (J.nombre ? ', ' + J.nombre : '') + '!' : 'Ruta terminada' + (J.nombre ? ', ' + J.nombre : ''); $('f-nota').textContent = (ok / J.n * 10).toFixed(1).replace('.', ',').replace(',0', ''); $('f-res').textContent = ok + ' de ' + J.n + ' problemas resueltos, ' + prim + ' a la primera. La nota es sobre 10.';
+  $('f-lista').replaceChildren(...J.res.map((r, i) => { const d = DATOS[r.id], li = document.createElement('li'), a = document.createElement('div'), t = document.createElement('span'), q = document.createElement('span'); t.textContent = (i + 1) + '. ' + d[0]; q.textContent = r.ok ? (r.tries.length === 1 ? 'A la primera' : 'En ' + r.tries.length + ' intentos') : 'Para repasar'; a.append(t, q); li.append(a); if (!r.ok) { li.className = 'mal'; [d[1], 'Tus respuestas: ' + r.tries.join(' / ') + '.', solucion(d)].forEach(x => { const p = document.createElement('p'); p.textContent = x; li.append(p); }); } return li; }));
+  $('fin').hidden = false; $('fin').scrollTop = 0; $('f-otra').focus({ preventScroll: true }); guardar();
+}
+async function copiar() {
+  const txt = 'La banda de San Telmo · ' + (J.nombre || 'Sin nombre') + ' · ' + new Date().toLocaleDateString('es-ES') + '\nNota: ' + $('f-nota').textContent + ' / 10\n' + $('f-res').textContent + '\n' + J.res.map((r, i) => (i + 1) + '. ' + DATOS[r.id][0] + ': ' + (r.ok ? 'bien' : 'mal') + ' (' + r.tries.join(' / ') + ')').join('\n');
+  let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch { const a = document.createElement('textarea'); a.value = txt; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } a.remove(); }
+  $('f-copia').textContent = ok ? 'Resultados copiados' : 'No se pudo copiar';
+}
+
+/* ===== Movimiento ===== */
+const aMundo = p => [camX + (p[0] - vw / 2) * dpr / K, camY + (p[1] - vh / 2) * dpr / K];
+function mover(dt) {
+  let vx = 0, vy = 0; if (teclas.has('l')) vx--; if (teclas.has('r')) vx++; if (teclas.has('u')) vy--; if (teclas.has('d')) vy++;
+  const X0 = J.x, Y0 = J.y;
+  if (vx || vy) ruta = []; else if (dedo) { const q = aMundo(dedo); if (Math.hypot(q[0] - J.x, q[1] - J.y) > 14) { vx = q[0] - J.x; vy = q[1] - J.y; } }
+  else if (ruta.length) { vx = ruta[0][0] - J.x; vy = ruta[0][1] - J.y; if (Math.hypot(vx, vy) < 7) { ruta.shift(); if (!ruta.length) return; vx = ruta[0][0] - J.x; vy = ruta[0][1] - J.y; } }
+  const L = Math.hypot(vx, vy); if (!L) { anda = Math.max(0, anda - dt * 6); return; } anda = 1; vx /= L; vy /= L; const p = 225 * dt;
+  /* avanza; si algo estorba, prueba a rodearlo girando poco a poco */
+  const lado = Math.sin(paso * .02) > 0 ? 1 : -1; for (const g of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.5, -1.5]) { const a = Math.atan2(vy, vx) + g * lado, nx = J.x + Math.cos(a) * p, ny = J.y + Math.sin(a) * p; if (libre(nx, ny) && !choca(nx, ny)) { J.x = nx; J.y = ny; break; } }
+  const g = Math.hypot(J.x - X0, J.y - Y0); paso += g * .105; if (g > .1) { const o = Math.atan2(J.y - Y0, J.x - X0); ang += Math.atan2(Math.sin(o - ang), Math.cos(o - ang)) * Math.min(1, dt * 14); }
+  const pe = pendientes(); if (evitar >= 0 && Math.hypot(E.maestros[evitar].x - J.x, E.maestros[evitar].y - J.y) > 100) evitar = -1;
+  if (pe.length) { const i = pe.find(k => k !== evitar && Math.hypot(E.maestros[k].x - J.x, E.maestros[k].y - J.y) < 58); if (i !== undefined) { const m = E.maestros[i]; ang = Math.atan2(m.y - J.y, m.x - J.x); guardar(); abrirReto(i); } }
+  else if (Math.hypot(J.x - TEMPLETE[0], J.y - TEMPLETE[1]) < 176) concierto();
+}
+const choca = (x, y) => x > f(860) && x < f(970) && CARRILES.slice(0, 2).some(c => c.v.some(o => { const q = enVia(c, o.p), h = o.bus ? 128 : 52; return Math.abs(x - q[0]) < 56 && Math.abs(y - q[1]) < h + 14 && Math.abs(J.x - q[0]) >= 56 - 3; }));
+
+/* ===== Fotograma ===== */
+const ROTULOS = [['Ermita de San Telmo', 300, 752, 0, 27], ['Quiosco modernista', 152, 136, 0, 25], ['Templete', 334, 557, 0, 27], ['Parque infantil', 574, 938, 0, 25], ['Estación de guaguas', 1039, 720, -Math.PI / 2, 40], ['Calle Triana', 38, 430, -Math.PI / 2, 32], ['Calle Muelle de Las Palmas', 560, 34, -.0815, 30], ['Calle San Telmo', 262, 899, .19, 26], ['Calle Pilarillo Seco', 640, 1194, -.02, 26], ['Avenida Rafael Cabrera', 918, 790, -Math.PI / 2, 32], ['Avenida Rafael Cabrera', 918, 300, -Math.PI / 2, 32]].map(q => [q[0], f(q[1]), f(q[2]), q[3], q[4]]);
+const rotulo = (g, [txt, x, y, a, px]) => enSitio(g, x, y, a, 1, () => { g.font = '400 ' + px + 'px "Lilita One","Arial Black",Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(20,56,46,.8)'; g.strokeText(txt, 0, 0); g.fillStyle = '#fff'; g.fillText(txt, 0, 0); });
+function pintar(t) {
+  const px = Math.round(camX * K - cv.width / 2), py = Math.round(camY * K - cv.height / 2), x0 = px / K, y0 = py / K, x1 = x0 + cv.width / K, y1 = y0 + cv.height / K, T = Math.round(LOS * K), g = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0); for (let i = Math.floor(px / T); i * T < px + cv.width; i++) for (let k = Math.floor(py / T); k * T < py + cv.height; k++) g.drawImage(loseta(i, k), i * T - px, k * T - py);
+  g.setTransform(K, 0, 0, K, -px, -py); const ve = (x, y, R = 60) => x > x0 - R && x < x1 + R && y > y0 - R && y < y1 + R;
+  /* olas al fondo */ if (x1 > f(1332) + 30) for (let k = 0; k < 4; k++) { const f0 = f(1332) + 30, q = (t * .08 + k / 4) % 1; g.strokeStyle = 'rgba(255,255,255,' + Math.min(q * 3, (1 - q) * 4, .85) + ')'; g.lineWidth = 5; g.beginPath(); for (let y = y0 - 20; y < y1 + 20; y += 14) g.lineTo(f0 + 260 - q * 232 + Math.sin(y * .02 + k * 2) * 9, y); g.stroke(); }
+  /* tráfico y semáforos */ const sem = faseSem(t);
+  CARRILES.forEach(c => c.v.forEach(o => { const q = enVia(c, o.p); if (ve(q[0], q[1], 150)) o.bus ? guagua(g, q[0], q[1], q[2], o.g, o.n) : coche(g, q[0], q[1], q[2], o.c); }));
+  [[866, 80, sem === 0], [967, 80, sem === 0], [990, -38, sem === 1], [80, 110, sem === 1], [70, 36, sem === 0]].forEach(([x, y, v]) => { [x, y] = pt([x, y]); if (ve(x, y)) { elipse(g, x + 3, y + 5, 11, 11, 'rgba(20,30,35,.3)'); elipse(g, x, y, 11, 11, '#26363c'); elipse(g, x, y, 6.5, 6.5, v ? '#37d67a' : '#ff4a35'); } });
+  /* guaguas en las dársenas: unas esperan y otras salen y llegan */
+  if (x1 > f(1005)) { const fin = f(1222); for (let i = 0; i < 11; i++) { const y = f(448) + 57 + i * 110; let x = f(1078) + 142; if (i % 3 === 1) { const q = (t * .035 + i * .31) % 1; x += q < .12 ? (q / .12) ** 2 * 500 : q < .3 ? 500 : q < .44 ? (1 - (q - .3) / .14) ** 2 * 500 : 0; } if (i % 5 === 3 || x > fin + 130 || !ve(x, y, 170)) continue; g.save(); g.beginPath(); g.rect(f(1005), f(430), fin - f(1005), f(585)); g.clip(); guagua(g, x, y, Math.PI, i % 2, [80, 11, 30, 5, 60, 1, 91, 13, 50, 12, 25][i]); g.restore(); } marquesina(g); }
+  /* juegos infantiles en marcha */ if (ve(...BARCO, 200) || ve(ROJO[0] + 90, ROJO[1] + 60, 150)) juegos(g, t);
+  ROTULOS.forEach(r => { if (ve(r[1], r[2], 260)) rotulo(g, r); });
+  E.palomas.forEach(o => { if (ve(o.x, o.y)) { const h = o.vuelo > 0 ? Math.sin((1 - o.vuelo) * Math.PI) * 70 : 0; if (!h) paloma(g, o.x + (Math.sin(t * 5 + o.f) > .6 ? 2 : 0), o.y, o.a, 0, 1, 0); } });
+  E.paseantes.forEach(p => { if (ve(p.x, p.y)) persona(g, p.x, p.y, p.a, p.look, p.pos * .115 * p.dir, p.k); });
+  /* maestros */ const cercano = proximo();
+  E.maestros.forEach((m, i) => {
+    if (!J || !ve(m.x, m.y, 120)) return; const r = J.res[i], act = !r;
+    if (act) { const q = (t * .8 + i * .3) % 1; g.strokeStyle = 'rgba(255,255,255,' + (1 - q) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(m.x, m.y, 28 + q * 32, 0, TAU); g.stroke(); elipse(g, m.x, m.y, 32, 32, 'rgba(255,210,31,.6)'); }
+    persona(g, m.x, m.y, act ? Math.atan2(J.y - m.y, J.x - m.x) : 1.2 + i, m.look, 0, 1.15); const by = m.y - 58 - (act ? Math.abs(Math.sin(t * 3 + i)) * 9 : 0);
+    elipse(g, m.x, by, 19, 19, '#fff'); elipse(g, m.x, by, 16, 16, r ? (r.ok ? '#1c8a5a' : '#c23a22') : '#ffd21f');
+    if (r) r.ok ? linea(g, [[m.x - 7, by], [m.x - 2, by + 6], [m.x + 8, by - 6]], '#fff', 4) : (linea(g, [[m.x - 6, by - 6], [m.x + 6, by + 6]], '#fff', 4), linea(g, [[m.x + 6, by - 6], [m.x - 6, by + 6]], '#fff', 4));
+    else { g.fillStyle = '#14382e'; g.font = '400 24px "Lilita One","Arial Black",Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', m.x, by + 1); }
+  });
+  templete(g, t, ve);
+  if (J) { if (ruta.length) { const d = ruta[ruta.length - 1], q = (t * 1.5) % 1; g.strokeStyle = 'rgba(20,56,46,' + (1 - q) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(d[0], d[1], 6 + q * 16, 0, TAU); g.stroke(); } elipse(g, J.x, J.y, 27, 27, 'rgba(255,255,255,.45)'); persona(g, J.x, J.y, ang, HEROES[J.pj], anda ? paso : 0, 1.2); }
+  const bajo = (x, y, R) => J && (Math.hypot(x - J.x, y - J.y) < R + 12);
+  ARBOLES.forEach(([x, y, R], i) => { if (!ve(x, y, R * 1.4)) return; const c = copa(R, i % 5), w = c.width / K; g.globalAlpha = bajo(x, y, R) ? .35 : 1; elipse(g, x + 16, y + 22, R * .98, R * .94, 'rgba(20,45,30,.22)'); enSitio(g, x, y, Math.sin(t * .5 + i) * .022, 1 + Math.sin(t * .8 + i * 2) * .008, () => g.drawImage(c, -w / 2, -w / 2, w, w)); g.globalAlpha = 1; });
+  PALMERAS.forEach(([x, y], i) => { if (!ve(x, y)) return; g.globalAlpha = bajo(x, y, 42) ? .45 : 1; palmera(g, { x, y, a: i * 1.3, k: .95 }, t); g.globalAlpha = 1; });
+  E.hojas.forEach(h => { const f = (t * .09 + h.f) % 1, x = h.a[0] + Math.cos(h.f * 7) * h.a[2] + Math.sin(t + h.f) * 16 + f * 50, y = h.a[1] + Math.sin(h.f * 7) * h.a[2] + f * 90; if (ve(x, y)) { g.globalAlpha = Math.min(1, f * 6, (1 - f) * 6); elipse(g, x, y, 6, 2.8, h.i % 2 ? '#9ac04a' : '#d9a13a', t * 2 + h.f); g.globalAlpha = 1; } });
+  E.palomas.forEach(o => { if (o.vuelo > 0 && ve(o.x, o.y)) paloma(g, o.x, o.y, o.a, .75 + Math.sin(t * 26 + o.f) * .3, 1.05, Math.sin((1 - o.vuelo) * Math.PI) * 70); });
+  chispas.forEach(c => { if (c.t < 0) return; const e = c.v * c.t * (1 - c.t * .25); g.globalAlpha = clamp(1.6 - c.t, 0, 1); enSitio(g, c.x + Math.cos(c.a) * e, c.y + Math.sin(c.a) * e, c.a + c.t * 6, 1, () => { g.fillStyle = c.c; g.fillRect(-6, -3.5, 12, 7); }); g.globalAlpha = 1; });
+  if (modo === 'juego' && cercano && !(cercano[0] > x0 + 40 && cercano[0] < x1 - 40 && cercano[1] > y0 + 60 && cercano[1] < y1 - 40)) { const a = guiar(cercano, t), R = 76 + Math.sin(t * 5) * 6; enSitio(g, J.x + Math.cos(a) * R, J.y + Math.sin(a) * R, a, 1, () => { g.beginPath(); g.moveTo(24, 0); g.lineTo(-10, -20); g.lineTo(-3, 0); g.lineTo(-10, 20); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#14382e'; g.stroke(); g.fillStyle = '#ffd21f'; g.fill(); }); }
+}
+let guia = [0, -9, 0]; /* la flecha sigue el camino real y no atraviesa la avenida */
+function guiar(q, t) { if (t - guia[1] > .6 || t < guia[1]) { const c = camino([J.x, J.y], q), p = c.find(z => Math.hypot(z[0] - J.x, z[1] - J.y) > 24) || q; guia = [Math.atan2(p[1] - J.y, p[0] - J.x), t]; } return guia[0]; }
+function proximo() { if (!J) return null; const p = pendientes(); if (!p.length) return TEMPLETE; let m = null, md = 1e9; p.forEach(i => { const q = E.maestros[i], d = Math.hypot(q.x - J.x, q.y - J.y); if (d < md) { md = d; m = [q.x, q.y]; } }); return m; }
+function templete(g, t, ve) {
+  if (!ve(...TEMPLETE, 200)) return; const x = 0, y = 0; g.save(); g.translate(...TEMPLETE); g.scale(.8, .8); const n = J ? aciertos() : 7, toca = modo === 'concierto' || modo === 'fin' || !J, tot = J ? J.n : 10;
+  for (let i = 0; i < n; i++) { const [a, b, r] = sitioMusico(i, tot), k = toca ? Math.sin(t * 7 + i) * 2.5 : 0; persona(g, a + Math.cos(r) * k, b + Math.sin(r) * k, r + (toca ? Math.sin(t * 3.5 + i) * .12 : 0), musico(i), 0, .82); enSitio(g, a + Math.cos(r) * k, b + Math.sin(r) * k, r, .82, () => INSTR[i % 6](g)); if (toca) { const f = (t * .5 + i * .37) % 1; g.globalAlpha = 1 - f; const nx = a + Math.cos(r) * (30 + f * 70), ny = b + Math.sin(r) * (30 + f * 70) - f * 14; elipse(g, nx, ny, 6, 4.6, '#14382e', -.4); linea(g, [[nx + 5, ny - 1], [nx + 5, ny - 21], [nx + 13, ny - 17]], '#14382e', 2.6); g.globalAlpha = 1; } }
+  octo(g, x + 8, y + 11, 90, 'rgba(50,40,30,.28)'); octo(g, x, y, 90, '#245244');
+  for (let i = 0; i < 8; i++) { const a = TAU / 16 + i * TAU / 8, b = a + TAU / 8; g.fillStyle = ['#8fc7b2', '#7ab8a1', '#5fa28a', '#4f927a', '#4a8b74', '#5fa28a', '#86c0ab', '#a3d6c3'][i]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 84, y + Math.sin(a) * 84); g.lineTo(x + Math.cos(b) * 84, y + Math.sin(b) * 84); g.fill(); linea(g, [[x, y], [x + Math.cos(a) * 84, y + Math.sin(a) * 84]], '#245244', 2.5); elipse(g, x + Math.cos(a) * 87, y + Math.sin(a) * 87, 5, 5, '#e0a82a'); }
+  octo(g, x, y, 24, '#245244'); octo(g, x, y, 19, '#bfe6d8'); elipse(g, x, y, 7, 7, '#e0a82a'); elipse(g, x - 2, y - 2, 3, 3, '#fff3b8');
+  g.restore();
+}
+function juegos(g, t) {
+  const nino = i => ({ skin: PIEL[i % 5], hair: PELO[(i * 2) % 6], shirt: VIVO[(i * 3) % 9], melena: i % 2 }), [bx, by] = BARCO;
+  /* niños en el barco: en cubierta, en los toboganes y corriendo alrededor */
+  enSitio(g, bx, by, .08, 1, () => { [[-57, -8, 0], [-10, -22, 1.2], [60, 2, 0]].forEach(([x, y, a], i) => persona(g, x, y + Math.sin(t * 2 + i) * 3, a + Math.sin(t + i) * .5, nino(i + 1), 0, .64)); [0, 1].forEach(i => { const q = (t * .32 + i * .5) % 1, s = q < .5 ? 0 : ((q - .5) * 2) ** 1.6; persona(g, -36 + i * 32, 42 + s * 46, Math.PI / 2, nino(i + 5), 0, .62); }); });
+  [0, 1, 2].forEach(i => { const a = t * .55 + i * .5; persona(g, bx + 6 + Math.cos(a) * 118, by + 6 + Math.sin(a) * 88 - Math.max(0, -Math.sin(a)) * 12, Math.atan2(Math.cos(a) * 88, -Math.sin(a) * 118), nino(i + 7), t * 9, .68); });
+  /* columpios de la zona roja */ const cx = ROJO[0] + ROJO[2] / 2, cy = ROJO[1] + ROJO[3] / 2; [-1, 0, 1].forEach(i => { const x = cx + i * 48, s = Math.sin(t * 2.1 + i * 1.4) * 32; linea(g, [[x - 10, cy], [x - 10, cy + s]], '#eef2f4', 2); linea(g, [[x + 10, cy], [x + 10, cy + s]], '#eef2f4', 2); caja(g, x - 13, cy - 4 + s, 26, 9, '#26363c', 3); if (i) persona(g, x, cy + s, Math.PI / 2, nino(i + 3), 0, .68); }); linea(g, [[cx - 78, cy], [cx + 78, cy]], '#ffd21f', 7); [-78, 78].forEach(d => linea(g, [[cx + d, cy - 28], [cx + d, cy + 28]], '#ffd21f', 6));
+}
+const mini = $('mini'), mg = mini.getContext('2d');
+function pintarMini() {
+  const w = mini.clientWidth, h = mini.clientHeight; if (!w) return; if (mini.width !== Math.round(w * dpr)) { mini.width = Math.round(w * dpr); mini.height = Math.round(h * dpr); }
+  const e = Math.min(w / f(1040), (h - 8) / f(1130)), ox = (w - f(1040) * e) / 2 - f(36) * e, oy = 4 - f(48) * e, z = (l, c) => { trazaPoli(mg, l); mg.fillStyle = c; mg.fill(); }; mg.setTransform(dpr, 0, 0, dpr, 0, 0); caja(mg, 0, 0, w, h, '#8f9a9c', 10); mg.setTransform(dpr * e, 0, 0, dpr * e, ox * dpr, oy * dpr);
+  z(PARQUE, '#ecdcb8'); caja(mg, f(962), f(430), f(46), f(585), '#ecdcb8'); caja(mg, f(1010), f(430), f(60), f(585), '#ffcf1a'); caja(mg, f(860), PASO[0], f(104), PASO[1] - PASO[0], '#fff'); JARDINES.forEach(l => z(l, '#4f9a4c')); z(CARPETA_AZUL, '#58a9d4'); caja(mg, ERMITA[0], ERMITA[1], 350, 196, '#c9623f'); elipse(mg, ...QUIOSCO, 80, 80, '#2f7fae'); elipse(mg, ...TEMPLETE, 115, 115, '#2c6b56');
+  mg.setTransform(dpr, 0, 0, dpr, 0, 0); E.maestros.forEach((m, i) => { const r = J.res[i], x = m.x * e + ox, y = m.y * e + oy; elipse(mg, x, y, 4.2, 4.2, '#14382e'); elipse(mg, x, y, 3.1, 3.1, r ? (r.ok ? '#37d67a' : '#ff6a50') : '#ffd21f'); }); elipse(mg, J.x * e + ox, J.y * e + oy, 6, 6, '#14382e'); elipse(mg, J.x * e + ox, J.y * e + oy, 4, 4, '#fff');
+}
+
+/* ===== Sonido ===== */
+let AC = null, mudo = true, salida = null, tPajaro = 2;
+function sonido() { mudo = !mudo; $('b-son').textContent = 'Sonido: ' + (mudo ? 'no' : 'sí'); $('b-son').setAttribute('aria-pressed', !mudo); try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); salida = AC.createGain(); salida.connect(AC.destination); } AC.resume(); salida.gain.value = mudo ? 0 : 1; } catch { /* sin audio */ } }
+function nota(f, t, d, v, tipo = 'triangle', f2) { const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(salida); o.start(t); o.stop(t + d + .03); }
+function tono(l, s = .11) { if (!mudo && AC) l.forEach((f, i) => nota(f, AC.currentTime + i * s, s + .2, .2)); }
+function pajaros(dt) { if (mudo || !AC) return; tPajaro -= dt; if (tPajaro < 0) { tPajaro = 1 + Math.random() * 3; const f = 2300 + Math.random() * 1500; for (let i = 0; i < 2 + Math.random() * 3; i++) nota(f, AC.currentTime + i * .13, .09, .035, 'sine', f * 1.35); } }
+
+/* ===== Bucle ===== */
+let previo = 0, tG = 0;
+function cuadro(ms) {
+  const dt = Math.min(.05, (ms - previo) / 1000 || 0); previo = ms; tiempo += dt * calma; vida(dt * calma, tiempo); pajaros(dt);
+  if (modo === 'juego') { mover(dt); tG += dt; if (tG > 2) { tG = 0; guardar(); } } else if (modo === 'concierto') { tFin += dt; if (tFin > 4.6) terminar(); }
+  if (J) { const c = objetivoCam(), k = 1 - Math.exp(-dt * 4.5); camX += (c[0] - camX) * k; camY += (c[1] - camY) * k; }
+  else { const a = tiempo * .05; camX = f(440) + Math.cos(a) * f(200) - (vw >= 900 ? 170 : 0); camY = f(560) + Math.sin(a) * f(300) + (vw < 900 ? 200 : 0); }
+  chispas.forEach(c => { c.t += dt; }); chispas = chispas.filter(c => c.t < 1.6); pintar(tiempo); if (J && modo !== 'fin') pintarMini(); requestAnimationFrame(cuadro);
+}
+
+/* ===== Controles ===== */
+const MAPA_T = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
+addEventListener('keydown', e => { if (modo === 'juego' && MAPA_T[e.code] && !e.ctrlKey && !e.metaKey) { teclas.add(MAPA_T[e.code]); e.preventDefault(); } else if (e.key === 'Escape') { if (modo === 'juego') menu(); else if (modo === 'menu') seguir(); else if (modo === 'reto') cerrarReto(); } });
+addEventListener('keyup', e => teclas.delete(MAPA_T[e.code])); addEventListener('blur', () => { teclas.clear(); dedo = null; });
+let tDedo = 0, toque = null;
+cv.addEventListener('pointerdown', e => { if (modo !== 'juego') return; try { cv.setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ } dedo = [e.clientX, e.clientY]; toque = aMundo(dedo); tDedo = performance.now(); });
+cv.addEventListener('pointermove', e => { if (dedo) dedo = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', () => { if (!dedo) return; dedo = null; const cerca = modo === 'juego' && performance.now() - tDedo < 300 ? pendientes().find(i => Math.hypot(E.maestros[i].x - toque[0], E.maestros[i].y - toque[1]) < 62 && Math.hypot(E.maestros[i].x - J.x, E.maestros[i].y - J.y) < 104) : undefined; if (cerca !== undefined) { abrirReto(cerca); return; } ruta = performance.now() - tDedo < 300 && modo === 'juego' ? camino([J.x, J.y], toque) : []; }); cv.addEventListener('pointercancel', () => { dedo = null; }); cv.addEventListener('contextmenu', e => e.preventDefault());
+function menu() { modo = 'menu'; teclas.clear(); ruta = []; $('menu').hidden = false; $('m-seguir').focus(); guardar(); }
+function seguir() { $('menu').hidden = true; modo = 'juego'; cv.focus({ preventScroll: true }); }
+function portada() { $('nombre').value = J ? J.nombre : ''; J = null; modo = 'inicio'; escribir(CLAVE, null); ['hud', 'menu', 'fin', 'reto'].forEach(i => { $(i).hidden = true; }); $('b-seguir').hidden = true; $('f-copia').textContent = 'Copiar resultados'; $('inicio').hidden = false; }
+$('b-menu').addEventListener('click', menu); $('m-seguir').addEventListener('click', seguir); $('m-nueva').addEventListener('click', portada); $('f-otra').addEventListener('click', portada); $('f-copia').addEventListener('click', copiar); $('b-son').addEventListener('click', sonido);
+$('f-reto').addEventListener('submit', responder); $('r-luego').addEventListener('click', cerrarReto); $('r-sig').addEventListener('click', cerrarReto); $('f-ini').addEventListener('submit', e => { e.preventDefault(); nueva(); });
+addEventListener('resize', () => { const k = K; medir(); if (k !== K) copas.clear(); });
+$('pers').innerHTML = HEROES.map((h, i) => '<label><input type="radio" name="pj" value="' + i + '" aria-label="' + h.n + '"' + (i ? '' : ' checked') + '><span><canvas width="128" height="128"></canvas></span></label>').join('');
+$('pers').querySelectorAll('canvas').forEach((c, i) => persona(c.getContext('2d'), 60, 62, Math.PI / 2, HEROES[i], .7, 2.3));
+$('cuantos').innerHTML = [5, 10, 15].map(n => '<label><input type="radio" name="cuantos" value="' + n + '"' + (n === 10 ? ' checked' : '') + '><span>' + n + '</span></label>').join('');
+const valida = j => j && j.v === 1 && [5, 10, 15].includes(j.n) && [j.orden, j.res, j.tries].every(a => Array.isArray(a) && a.length === j.n) && j.orden.every(i => DATOS[i]) && j.tries.every(Array.isArray) && HEROES[j.pj];
+medir(); const previa = leer(CLAVE);
+if (valida(previa)) { $('b-seguir').hidden = false; $('nombre').value = previa.nombre; $('b-seguir').addEventListener('click', () => { const j = leer(CLAVE); if (valida(j)) arrancar(j); }); }
+const hot = window.claude?.hot; hot?.snapshot?.(() => J ? { j: J } : {}); const inicio = d => { if (d && valida(d.j)) arrancar(d.j); };
+hot?.ready ? hot.ready(inicio) : inicio(hot?.data);
+requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>

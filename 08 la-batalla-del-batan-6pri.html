@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Batalla del Batán</title>
+<meta name="claude:search" content="Juego de comprensión lectora para Primaria sobre el ataque holandés de 1599 a Las Palmas de Gran Canaria. Sobre un mapa cenital animado se recorren diez paradas, de la estación de San Telmo al Castillo de Mata, el Castillo del Rey, el Risco de San Nicolás y la Plaza de Cairasco, y se responden preguntas de cuatro opciones. Ruta histórica, cuestionario, La Batalla del Batán.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--mar:#a14a22;--tinta:#3a2412;--sol:#ffd21f;--coral:#d8432a;--papel:#fffaf0;--arena:#f0d9a4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--mar);color:var(--tinta);font:600 17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2,dd,.nota strong{font-synthesis:none}
+h1,h2{font-family:"Lilita One","Arial Black",Nunito,system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border:0;border-radius:14px;padding:10px 20px;background:#f3e8d2;font-weight:800}
+button:hover:enabled{filter:brightness(1.05)}
+button:disabled{opacity:.5;cursor:default}
+.main{background:var(--sol);box-shadow:0 4px 0 #cf9d00}
+.main:active{transform:translateY(3px);box-shadow:0 1px 0 #cf9d00}
+:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+[hidden]{display:none!important}
+#mapa{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="mapa" tabindex="0" aria-label="Mapa de la ruta de la Batalla del Batán. Muévete con las flechas del teclado o tocando el mapa."></canvas>
+
+<style>
+#hud{position:fixed;inset:10px 10px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#hud>*{pointer-events:auto}
+.placa{background:var(--tinta);color:#fff;border-radius:18px;padding:10px;display:flex;gap:12px;align-items:center}
+#mini{width:144px;height:120px;display:block}
+.placa dl{margin:0;display:grid;gap:2px;padding-right:6px}
+.placa dt{font-size:13px;line-height:1.2;color:#ecd3a8}
+.placa dd{margin:0 0 4px;font:400 24px/1 "Lilita One","Arial Black",Nunito,sans-serif;font-variant-numeric:tabular-nums}
+.botones{display:flex;gap:8px}
+.botones button{background:var(--tinta);color:#fff;padding:8px 14px;font-size:15px}
+#aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 20px;border-radius:16px;max-width:min(92vw,520px);width:max-content;text-align:center;pointer-events:none;transition:opacity .3s;opacity:0}
+#aviso.on{opacity:1}
+@media(max-width:560px){#mini{width:106px;height:88px}.placa dd{font-size:20px}.botones{flex-direction:column}}
+</style>
+<div id="hud" hidden>
+  <div class="placa"><canvas id="mini" role="img" aria-label="Plano pequeño del recorrido"></canvas>
+    <dl><dt>Paradas</dt><dd id="h-prog">0 de 10</dd><dt>Puntos</dt><dd id="h-ok">0</dd></dl></div>
+  <div class="botones"><button id="b-son" type="button" aria-pressed="false">Sonido: no</button><button id="b-menu" type="button">Menú</button></div>
+</div>
+<div id="aviso" role="status"></div>
+
+<style>
+.velo{position:fixed;inset:0;overflow:auto;display:grid;padding:16px;place-items:center}
+.hoja{background:var(--papel);border-radius:26px;padding:clamp(18px,3.5vw,32px);width:min(100%,560px);box-shadow:0 18px 50px #2a180a73}
+#inicio{place-items:end center}
+@media(min-width:900px){#inicio{place-items:center start;padding-left:5vw}}
+#inicio h1{font-size:clamp(34px,7vw,50px)}
+#inicio p{margin:10px 0 16px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend,.et{font-weight:800;padding:0;margin-bottom:6px;display:block}
+.op{display:flex;gap:8px}
+.op label{flex:1;position:relative;cursor:pointer}
+.op input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.op span{display:grid;place-items:center;min-height:48px;border-radius:14px;background:#f3e8d2;font-weight:800;border:3px solid transparent}
+.op canvas{width:64px;height:64px}
+.op input:checked+span{background:#ffe2a8;border-color:var(--mar)}
+.op input:focus-visible+span{outline:4px solid var(--coral);outline-offset:2px}
+.campo{width:100%;min-height:50px;border-radius:14px;border:2px solid #cdb48a;background:#fff;padding:8px 14px}
+#inicio .fila{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#inicio .fila button{flex:1 1 180px;font-size:19px}
+@media(max-width:560px){#inicio p{margin:8px 0 10px;font-size:16px;line-height:1.35}fieldset{margin-bottom:10px}.op canvas{width:50px;height:50px}.hoja{border-radius:22px}}
+</style>
+<div class="velo" id="inicio"><form class="hoja" id="f-ini">
+  <h1>La Batalla del Batán</h1>
+  <p>Junio de 1599. Los barcos de Van der Does están frente a la ciudad. Recorre las diez paradas, responde a los milicianos y reúne a tu compañía.</p>
+  <label class="et" for="nombre">Tu nombre</label>
+  <input class="campo" id="nombre" maxlength="24" autocomplete="off" style="margin-bottom:12px">
+  <fieldset><legend>Tu personaje</legend><div class="op" id="pers"></div></fieldset>
+  <fieldset><legend>Número de preguntas</legend><div class="op" id="cuantos"></div></fieldset>
+  <div class="fila"><button class="main" type="submit">Empezar la ruta</button><button type="button" id="b-seguir" hidden>Continuar la anterior</button></div>
+</form></div>
+
+<style>
+#reto,#escena{background:#2a180a73}
+#reto .hoja,#escena .hoja{width:min(100%,680px)}
+.quien{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.quien canvas{width:70px;height:70px;flex:none;border-radius:50%;background:var(--arena)}
+.quien small,#e-num{display:block;font-size:15px;color:#7a4a25}
+.quien h2{font-size:clamp(21px,3.4vw,27px);outline:none}
+#r-txt{font-size:clamp(18px,2.6vw,21px);line-height:1.4;font-weight:800}
+#r-op{display:grid;gap:9px;margin-top:14px}
+.resp{display:flex;gap:12px;align-items:center;text-align:left;background:#f3e8d2;border:3px solid transparent;padding:9px 14px;font-weight:600;line-height:1.35;min-height:54px}
+.resp b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--mar);color:#fff}
+.resp:disabled{opacity:.62}
+.resp.no{border-color:#d8432a;background:#ffe0d6}.resp.no b{background:#c23a22}
+.resp.si,.resp.si:disabled{opacity:1;border-color:#1c8a5a;background:#c9f0dc}.resp.si b{background:#1c8a5a}
+#f-lista li>div>span:first-child{flex:1 1 0;min-width:0}#f-lista li>div>span:last-child{flex:none;white-space:nowrap}
+#r-fb{margin-top:12px;padding:12px 16px;border-radius:16px;background:#ffe9b8;font-weight:800}
+#r-fb:empty{display:none}#r-fb.bien{background:#c9f0dc}#r-fb.mal{background:#ffd9cf}
+.pie{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.pie button{flex:1 1 200px}
+#escena h2{font-size:clamp(27px,5vw,38px);margin:2px 0 10px}
+#e-cv{display:block;width:100%;height:clamp(200px,40vh,330px);border-radius:18px;margin-bottom:12px}
+@media(max-width:560px){#reto,#escena{place-items:start center;padding:10px}.quien canvas{width:54px;height:54px}.hoja{padding:16px}}
+</style>
+<div class="velo" id="escena" hidden role="dialog" aria-modal="true" aria-labelledby="e-tit"><div class="hoja">
+  <span id="e-num"></span><h2 id="e-tit"></h2>
+  <canvas id="e-cv" role="img" aria-label="Ilustración del lugar"></canvas>
+  <p id="e-txt"></p>
+  <div class="pie"><button type="button" id="e-epoca" hidden>Ver cómo es hoy</button><button type="button" id="e-luego">Volver al mapa</button><button type="button" class="main" id="e-ir">Ir a la pregunta</button></div>
+</div></div>
+<div class="velo" id="reto" hidden role="dialog" aria-modal="true" aria-labelledby="r-tit"><div class="hoja">
+  <div class="quien"><canvas id="r-cara" width="152" height="152"></canvas><div><small id="r-quien"></small><h2 id="r-tit" tabindex="-1"></h2></div></div>
+  <p id="r-txt"></p>
+  <div id="r-op"></div>
+  <div id="r-fb" role="status"></div>
+  <div class="pie"><button type="button" id="r-luego">Volver al mapa</button><button type="button" class="main" id="r-sig" hidden>Seguir la ruta</button></div>
+</div></div>
+
+<style>
+#fin,#menu{background:#2a180a66}
+#fin .hoja{width:min(100%,680px)}
+#fin h1{font-size:clamp(32px,6vw,46px)}
+.nota{display:flex;align-items:end;gap:18px;margin:16px 0;background:var(--sol);border-radius:20px;padding:16px 20px;flex-wrap:wrap}
+.nota strong{font:400 clamp(54px,11vw,76px)/.9 "Lilita One","Arial Black",Nunito,sans-serif}
+.nota p{flex:1 1 200px}
+#fin ol{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+#fin li{background:#fff;border-radius:14px;padding:10px 14px}
+#fin li.mal{background:#ffe3da}
+#fin li div{display:flex;justify-content:space-between;gap:12px;font-weight:800}
+#fin li p{font-size:15px;margin-top:4px}
+#menu .hoja{display:grid;gap:12px;width:min(100%,400px)}
+#menu h2{font-size:32px}
+</style>
+<div class="velo" id="fin" hidden role="dialog" aria-modal="true" aria-labelledby="f-tit"><div class="hoja">
+  <h1 id="f-tit"></h1><div class="nota"><strong id="f-nota"></strong><p id="f-res"></p></div>
+  <ol id="f-lista"></ol>
+  <div class="pie"><button type="button" id="f-copia">Copiar resultados</button><button type="button" class="main" id="f-otra">Jugar otra vez</button></div>
+</div></div>
+<div class="velo" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="m-tit"><div class="hoja">
+  <h2 id="m-tit">Pausa</h2><p>Muévete con las flechas del teclado, con W A S D o tocando el mapa en el lugar al que quieras ir.</p>
+  <button type="button" class="main" id="m-seguir">Seguir la ruta</button><button type="button" id="m-nueva">Empezar una ruta nueva</button>
+  <p id="m-ojo" style="font-size:15px">La ruta nueva borra el progreso de esta.</p><p style="font-size:14px">Trazado de las calles: © colaboradores de OpenStreetMap.</p>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+/* ===== Preguntas: diez bloques de cinco. En los datos la primera opción es la correcta; el juego las baraja ===== */
+const PREG = [
+  ["El capitán Cornelis Dum", [
+    ["¿Desde qué puerto zarpa la flota al comienzo del relato?", ["Flesinga", "La Luz", "Amberes", "Cádiz"]],
+    ["¿Quién está al mando de la escuadra holandesa?", ["Pieter van der Does", "Cornelis Dum", "Alonso Alvarado", "Cipriano de Torres"]],
+    ["¿Qué nombre lleva la nave capitana?", ["Orangieboom", "Santa Catalina", "Polombé", "La Vega"]],
+    ["¿En qué fecha comienza el viaje de la escuadra?", ["El 28 de mayo de 1599", "El 3 de julio de 1599", "El 9 de julio de 1599", "El 28 de junio de 1599"]],
+    ["¿Qué edad tiene Cornelis al zarpar?", ["45 años", "25 años", "35 años", "55 años"]]]],
+  ["El capitán Cornelis Dum", [
+    ["¿De dónde procede la joya que Cornelis lleva como amuleto?", ["Del rosario de un capellán enemigo", "Del cofre de un mercader de Flesinga", "De un regalo de su almirante", "De una herencia de su madre"]],
+    ["¿Qué hacía el oficial español cuando los mosqueteros sorprendieron a su grupo?", ["Leía sentado en un claro del bosque", "Vigilaba desde lo alto de un árbol", "Repartía munición entre los soldados", "Escribía una carta junto a una hoguera"]],
+    ["¿Qué tiene de especial el agua de la fuente descrita en el libro de Mandeville?", ["Según el libro, conserva la juventud de quien bebe suficiente agua", "Permite comprender cualquier idioma", "Vuelve invisible a quien se lava con ella", "Indica dónde se esconde un tesoro"]],
+    ["¿Para qué desea el capitán recuperar la juventud?", ["Para casarse y formar una familia", "Para llegar a mandar toda la flota", "Para volver a estudiar navegación", "Para vencer en un duelo pendiente"]],
+    ["¿Qué hace Cornelis al salir del puerto que revela su entusiasmo?", ["Levanta el sombrero y se une a las voces de la tripulación", "Lanza su amuleto al mar", "Lee en voz alta el libro a los marineros", "Dispara una salva desde la cubierta"]]]],
+  ["Alonsillo", [
+    ["¿Cuál es el verdadero nombre de Alonsillo?", ["Juan Alonso", "Alonso Alvarado", "Pedro Motión", "Francisco Mejía"]],
+    ["¿Qué dificulta la respiración de quienes defienden la playa?", ["El humo de los barcos incendiados y el olor de la pólvora", "La calima que cubre el monte al amanecer", "El polvo que levantan las carretas en la cuesta", "La niebla espesa que llega del puerto"]],
+    ["¿Qué misión cumple Alonsillo al principio de la defensa?", ["Distribuir comida y agua entre las tropas", "Llevar órdenes a los capitanes de los barcos", "Contar las lanchas desde una torre", "Trasladar a los heridos al hospital"]],
+    ["¿Por qué tiene que tirar de la brida de la mula?", ["Los estampidos asustan al animal", "La mula intenta regresar al establo para comer", "Una rueda de la carreta se ha atascado", "El animal se ha herido al cruzar el barranco"]],
+    ["¿Qué detalle muestra que Pedro Motión tiene dificultades para seguir el ritmo de Alonsillo?", ["Cuando llega a un puesto, el muchacho ya suele haber terminado el reparto", "Necesita que el gobernador lo lleve a caballo", "Confunde las órdenes que le da el deán", "Se queda dormido cada vez que se detienen"]]]],
+  ["Alonsillo", [
+    ["¿Para qué pide Francisco Mejía la ayuda de Pedro Motión?", ["Para atender los deberes religiosos junto a los caídos", "Para buscar una segunda mula en la ciudad", "Para reparar las defensas de la ermita", "Para llevar fruta hasta el embarcadero"]],
+    ["¿Cómo se manifiesta el miedo de Alonsillo al ver acercarse las barcas?", ["Se le seca la boca y se queda inmóvil", "Le tiemblan las manos y suelta un disparo", "Se tapa los oídos y corre hacia la fortaleza", "Se esconde detrás de una carreta y pide ayuda"]],
+    ["¿Qué provoca los primeros gritos de alegría entre los defensores?", ["Las barcas atacantes retroceden hacia los galeones", "Llegan refuerzos desde otra isla", "El almirante entrega su espada al gobernador", "Se apaga el incendio de los barcos"]],
+    ["¿Qué transportan las dos carretas que llegan a la ermita mientras Alonsillo repone los víveres?", ["Cuerpos de milicianos canarios", "Barriles de agua para las compañías", "Arcabuces recogidos en la playa", "Prisioneros de las primeras lanchas"]],
+    ["¿A quién distingue Alonsillo entre los muertos en su visión bajo el agua?", ["A Pedro Motión", "A Francisco Mejía", "A Cornelis Dum", "A Pieter van der Does"]]]],
+  ["El desembarco", [
+    ["¿Sobre qué apoyan los defensores sus arcabuces antes de disparar?", ["Sobre horquillas", "Sobre barriles", "Sobre los remos", "Sobre los escudos"]],
+    ["¿A qué distancia de la playa están las primeras barcas cuando los defensores abren fuego a la vez?", ["A unos 50 metros", "A unos 5 metros", "A unos 200 metros", "A unos 500 metros"]],
+    ["¿Qué representa la «lluvia» que cae sobre las tripulaciones durante el ataque?", ["Una descarga de pequeñas balas de plomo", "El agua que levantan los remos", "Una tormenta llegada del noreste", "Las cenizas de los galeones incendiados"]],
+    ["¿Hacia dónde se dirige otro grupo de barcas después del intento de Santa Catalina?", ["Hacia el embarcadero de La Luz", "Hacia el puerto de Flesinga", "Hacia la costa de Telde", "Hacia la desembocadura del Guiniguada"]],
+    ["¿Por qué el narrador duda si Alonsillo actúa con valentía o con temeridad?", ["Corre hacia el combate sin armas ni protección en la cabeza", "Se ofrece a negociar una tregua con el almirante", "Decide cruzar a nado hasta un galeón", "Intenta disparar un cañón sin haber aprendido a usarlo"]]]],
+  ["El desembarco", [
+    ["¿Qué permite deducir que en una de las lanchas viajan mandos importantes?", ["Las grandes insignias de color naranja", "La cantidad de barriles de agua", "Las velas negras que lleva desplegadas", "El silencio de todos los remeros"]],
+    ["¿Cómo evita el almirante que la pica de Cipriano de Torres le alcance el cuello?", ["Desvía la punta hacia la coraza con los guanteletes", "Se agacha detrás de uno de los remeros", "Corta el asta de la pica con su espada", "Se arroja al agua antes del golpe"]],
+    ["¿Qué intenta hacer Alonsillo cuando ve hundirse a Cipriano de Torres?", ["Sacar del agua el cuerpo del capitán", "Recuperar la pica para atacar al almirante", "Subir a la lancha para detener a los oficiales", "Buscar a la mula para traer refuerzos"]],
+    ["¿Qué hace el mosquetero que apunta a Alonsillo en el último instante?", ["Desvía el arma y dispara contra el arcabucero que amenaza al joven", "Entrega el arma al almirante herido", "Dispara al aire para pedir ayuda", "Arroja el mosquete al agua y se rinde"]],
+    ["¿Por qué cambia la opinión de Alonsillo sobre quienes consideraba herejes?", ["Un hombre del bando enemigo le ha salvado la vida", "El gobernador le ha ordenado que cambie de opinión", "Los holandeses han devuelto todos los bienes robados", "Los oficiales han firmado un acuerdo de paz"]]]],
+  ["La victoria", [
+    ["¿Qué cambio anuncia una jornada especialmente dura durante la marcha hacia el interior?", ["Un viento del este trae calima", "El alisio del noreste trae lluvias", "Una tormenta inunda los caminos", "Una niebla fría cubre la cuesta"]],
+    ["¿Por qué los isleños se adaptan mejor que los invasores a las condiciones de la marcha?", ["Están acostumbrados a esos episodios de calima", "Han recibido armaduras más gruesas", "Viajan en carretas cubiertas", "Caminan únicamente de noche"]],
+    ["¿Qué problema encuentran los soldados al buscar agua en las acequias?", ["Están obstruidas o contienen agua contaminada con grano podrido", "Llevan agua salada procedente del mar", "Están demasiado profundas para alcanzarlas", "Desembocan en depósitos cerrados con llave"]],
+    ["¿Qué creen los mosqueteros cuando ven correr a su capitán hacia el monte Lentiscal?", ["Que ha descubierto a un grupo de milicianos", "Que ha recibido una orden de retirada", "Que quiere regresar al puerto antes de anochecer", "Que ha perdido el libro en la cuesta"]],
+    ["¿Junto a qué árbol brota el agua que encuentra Cornelis?", ["Un mocán", "Un pino", "Una palmera", "Un almendro"]]]],
+  ["La victoria", [
+    ["¿Qué detalle convence al capitán de que ha encontrado la fuente de su libro?", ["Cree reconocer el sabor de las especias", "Encuentra el nombre de Polombé grabado en una piedra", "Ve su rostro rejuvenecido en el agua", "Descubre una cruz de plata entre las raíces"]],
+    ["¿Por qué quedan tan indefensos los mosqueteros en el claro?", ["Siguen el ejemplo de su capitán y se quitan las armaduras para beber", "Han entregado las armas a cambio de un salvoconducto", "Han dejado toda la munición en los galeones", "Se han separado para buscar agua por el monte"]],
+    ["¿Qué descubre Alonsillo al fijarse en el rostro y la joya del hombre al que acaba de herir de muerte?", ["Es el mosquetero que lo salvó en la playa", "Es el almirante al que atacó Cipriano", "Es el arcabucero que intentó dispararle", "Es el oficial español que leía en el bosque"]],
+    ["¿Qué palabra cree oír Alonsillo de labios del capitán moribundo?", ["Polombé", "Flesinga", "Guanarteme", "Tafira"]],
+    ["¿Qué sentido adquiere la promesa de la fuente para Cornelis al final de su vida?", ["Ve en el joven al que salvó la posibilidad de vivir y amar que él perdió", "Cree que el agua le permitirá regresar a Holanda esa noche", "Piensa que sus hombres conservarán la juventud para siempre", "Comprende que la fuente solo funciona lejos de la isla"]]]],
+  ["La cruz del inglés", [
+    ["¿En qué fecha sitúa el último capítulo la victoria de los milicianos?", ["El 3 de julio de 1599", "El 9 de julio de 1599", "El 28 de mayo de 1599", "El 3 de agosto de 1599"]],
+    ["¿Aproximadamente cuántos milicianos pusieron en fuga al núcleo principal del ejército invasor, según el relato?", ["Trescientos", "Treinta", "Tres mil", "Cuatro mil"]],
+    ["¿Qué estrategia permitió a los defensores aprovechar su conocimiento del monte Lentiscal?", ["Emplear tácticas de guerrilla adaptadas al terreno", "Organizar una batalla naval frente a la costa", "Formar una línea de caballería en campo abierto", "Encerrarse en la fortaleza hasta recibir ayuda"]],
+    ["¿Qué decidió el almirante esa misma noche al comprobar el desánimo de sus tropas?", ["Volver a embarcar al ejército en los galeones", "Mandar otra expedición a la cumbre", "Esperar refuerzos en el monte Lentiscal", "Construir un campamento permanente en Tafira"]],
+    ["¿Cómo recibió el almirante la noticia de la muerte de Cornelis Dum?", ["Con profunda tristeza", "Con alivio", "Con indiferencia", "Con desconfianza hacia el mensajero"]]]],
+  ["La cruz del inglés", [
+    ["¿Qué objetos de la catedral se llevó el almirante antes de partir?", ["Las campanas y el reloj de la fachada", "Las puertas y los bancos", "El órgano y el púlpito", "Las vidrieras y las lámparas"]],
+    ["¿Qué ocurrió el 9 de julio según el último capítulo?", ["La flota holandesa se alejó de Gran Canaria", "Comenzó la marcha por la cuesta de Tafira", "Los milicianos atacaron en el claro del bosque", "La nave capitana salió de Flesinga"]],
+    ["¿Qué distingue la cruz que apareció sobre la sepultura de los mosqueteros de la que llevaba Cornelis?", ["Era de madera de acebuche", "Era de plata con esmeraldas", "Era de hierro con una inscripción", "Era de piedra volcánica"]],
+    ["¿Cómo cambió con el tiempo la actitud de la gente hacia la cruz de madera?", ["Al principio la retiraron y después la asociaron con la victoria", "Primero la veneraron y después la arrojaron al mar", "Al principio la ignoraron y después la llevaron a la catedral", "Primero la protegieron y después la enviaron a Holanda"]],
+    ["¿Por qué pudo llamarse Cruz del Inglés un lugar relacionado con soldados holandeses?", ["Muchos de los corsarios que habían llegado antes eran ingleses", "Cornelis había nacido en Inglaterra", "Un capitán inglés dirigía la compañía de La Vega", "Los vecinos sabían que un marinero inglés había colocado la cruz"]]]]];
+const HEROES = [
+  {n:'Gorra amarilla',skin:'#e8b48c',hair:'#4a2c1a',shirt:'#1a6fd0',hat:'#ffd21f',visor:1},
+  {n:'Coletas',skin:'#c98a5e',hair:'#2b1a12',shirt:'#e2452c',colas:1},
+  {n:'Pelo rizado',skin:'#8a5636',hair:'#1c1210',shirt:'#24a36b',rizos:1},
+  {n:'Melena rubia',skin:'#f3cba6',hair:'#e0aa3e',shirt:'#8c4fc4',melena:1}];
+
+const $ = id => document.getElementById(id);
+const CLAVE = 'batallaBatan_v1';
+const leer = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const escribir = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
+const calma = matchMedia('(prefers-reduced-motion:reduce)').matches ? .25 : 1;
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const mix = (a, b, t) => a + (b - a) * t;
+const azar = semilla => () => { semilla = semilla + 0x6D2B79F5 | 0; let t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mezcla = (a, b, t) => { const p = hex(a), q = hex(b); return 'rgb(' + p.map((v, i) => Math.round(mix(v, q[i], t))).join() + ')'; };
+
+
+
+/* ===== Plano. Coordenadas tomadas de OpenStreetMap: G = píxeles del mapa a zoom 18 (1,9 por metro), norte arriba ===== */
+const F = 4.2, X0 = 700, Y0 = 900, pt = p => [(p[0] + X0) * F, (p[1] + Y0) * F], poli = l => l.map(pt);
+const dentroDe = (l, x, y) => { let s = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[i], b = l[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) s = !s; } return s; };
+const aSeg = (a, b, x, y) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y); };
+const alBorde = (l, x, y) => l.reduce((m, a, i) => Math.min(m, aSeg(a, l[(i + 1) % l.length], x, y)), 1e9);
+/* línea muestreada: s = distancia a lo largo, d = distancia lateral (positiva hacia la izquierda de la marcha) */
+function via(pts) {
+  const q = [], c = []; let resto = 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let u = resto; for (; u < L; u += 10) q.push([mix(a[0], b[0], u / L), mix(a[1], b[1], u / L)]); resto = u - L; } q.push(pts[pts.length - 1]);
+  q.forEach((p, i) => { const a = q[Math.max(0, i - 9)], b = q[Math.min(q.length - 1, i + 9)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; c.push([p[0], p[1], (b[0] - a[0]) / L, (b[1] - a[1]) / L]); });
+  return { pts, c, L: (q.length - 1) * 10 };
+}
+const en = (v, s, d = 0) => { const u = clamp(s / 10, 0, v.c.length - 1.001), k = u | 0, t = u - k, a = v.c[k], b = v.c[k + 1], tx = mix(a[2], b[2], t), ty = mix(a[3], b[3], t); return [mix(a[0], b[0], t) + ty * d, mix(a[1], b[1], t) - tx * d]; };
+const rumbo = (v, s) => { const p = v.c[clamp(Math.round(s / 10), 0, v.c.length - 1)]; return Math.atan2(p[3], p[2]); };
+/* capturas del mapa (zoom 18): cada función pasa de sus píxeles a coordenadas comunes */
+const zona = (ox, oy) => l => l.map(p => pt([p[0] + ox, p[1] + oy])), za = zona(-500, -534), zb = zona(-686.4, -5.7), zc = zona(189.7, 57.7), zd = zona(562.6, -914.4);
+/* nombre, media anchura, tipo, trazado */
+const CALLES = [
+  ['', 46, 'paseo', zd([[715,512],[645,538],[606,500],[520,522],[436,526],[418,556]])],
+  ['', 46, 'paseo', zd([[418,556],[398,480],[366,408],[350,384]])],
+  ['', 40, 'cruce', zd([[350,384],[288,414]])],
+  ['Calle Bravo Murillo', 46, 'calle', [...zd([[288,414],[129,503],[9,566]]), ...za([[1009,218],[899,273],[790,322]])]],
+  ['', 40, 'cruce', za([[790,322],[742,321]])],
+  ['', 36, 'calle', za([[742,321],[710,322]])],
+  ['', 40, 'cruce', za([[710,322],[668,338]])],
+  ['', 36, 'patio', za([[672,338],[652,360],[642,384]])],
+  ['Cuevas del Provecho', 38, 'sendero', za([[668,338],[646,330],[608,337],[592,362],[590,450],[598,540],[600,600],[592,632]])],
+  ['Subida al risco', 38, 'escalera', za([[592,632],[552,668],[586,708],[524,742]])],
+  ['Calle Sierra Nevada', 42, 'calle', zb([[710,214],[560,305],[400,432],[340,440],[285,482],[232,550],[135,590]])],
+  ['Calle Real del Castillo', 44, 'calle', [...zb([[135,590],[240,642],[340,730],[430,805],[560,880],[640,935],[760,915],[900,890]]), ...zc([[24,825],[120,800],[178,772]])]],
+  ['Calle Plataforma Segunda', 36, 'calle', zc([[178,772],[190,850],[235,885],[262,795],[246,700],[292,684]])],
+  ['Bajada de San Nicolás', 36, 'escalera', zc([[292,684],[342,730],[352,800],[378,862],[440,868],[505,890]])],
+  ['', 32, 'escalera', zc([[292,684],[235,610],[215,520],[262,470],[300,400]])],
+  ['Calle Limonero', 32, 'escalera', zc([[342,730],[402,744],[372,620],[330,540]])],
+  ['Calle Gregorio Gutiérrez', 32, 'escalera', zc([[378,862],[306,900],[318,770],[292,684]])],
+  ['', 40, 'cruce', zc([[505,890],[535,940]])],
+  ['Calle San Nicolás', 46, 'calle', zc([[535,940],[650,915],[728,885]])],
+  ['', 40, 'cruce', zc([[728,885],[775,872]])],
+  ['Calle San Nicolás', 48, 'calle', zc([[775,872],[890,826],[968,792]])]
+].map(([n, hw, t, l]) => ({ n, hw, t, v: via(l) }));
+const EXPLANADA = zd([[612,312],[660,268],[712,278],[772,368],[816,470],[812,530],[762,550],[706,548],[678,430]]), CAIRASCO = zc([[906,698],[950,670],[974,690],[1010,785],[972,806],[928,745]]), PATIO = za([[618,366],[662,366],[666,446],[610,446]]);
+const PLAZAS = [EXPLANADA, CAIRASCO, PATIO];
+const PASOS = []; CALLES.forEach(c => c.v.pts.forEach((p, i) => { if (i) PASOS.push([c.v.pts[i - 1], p, c.hw]); }));
+const uno = (z, x, y) => z([[x, y]])[0];
+const PUESTOS = [uno(zd,750,380), uno(zd,424,540), uno(za,726,321), uno(za,652,392), uno(za,599,596), uno(zb,376,434), uno(zb,560,878), uno(zc,350,788), uno(zc,612,924), uno(zc,962,742)], META = PUESTOS[9], INICIO = uno(zd,722,478);
+const MUNDO = [pt([-640, 0])[0], pt([0, -860])[1], pt([1660, 0])[0], pt([0, 1090])[1]];
+const ERMITA = pt([562.6 + 447, -914.4 + 541]), CUBELO = uno(za,634,424), MONUMENTO = uno(za,574,622), POETA = uno(zc,944,712);
+const PALMERAS = [...zd([[388,428],[424,498],[446,504],[560,492],[648,512],[632,300],[700,268]]), ...za([[572,400],[572,470]]), ...zc([[930,700],[994,784]])];
+const ARBOLES = [...zd([[440,420,90],[500,470,96],[455,480,80],[560,430,92],[520,390,96],[600,420,80],[420,370,70],[480,330,84],[545,330,86],[590,560,66],[640,575,60]]).slice(0, 0), ...[[440,420,90],[500,470,96],[455,470,78],[560,440,92],[520,385,96],[600,430,78],[425,380,70],[480,335,84],[545,330,86],[585,565,62],[632,585,56]].map(([x, y, R]) => [...uno(zd, x, y), R]), ...[[800,620,64],[830,660,70],[850,705,66],[876,748,70],[900,700,60],[816,650,52]].map(([x, y, R]) => [...uno(zc, x, y), R]), ...[[30,540,56],[20,590,60],[45,570,50]].map(([x, y, R]) => [...uno(zc, x, y), R])];
+const REDONDOS = [[...CUBELO, 58], [...MONUMENTO, 44], [...POETA, 34], ...PALMERAS.map(p => [...p, 9])];
+const M = 17, CUB = 200, CUBOS = new Map();
+REDONDOS.forEach(c => { const R = c[2] + M; for (let i = Math.floor((c[0] - R) / CUB); i <= (c[0] + R) / CUB; i++) for (let j = Math.floor((c[1] - R) / CUB); j <= (c[1] + R) / CUB; j++) { const k = i + ',' + j; CUBOS.has(k) || CUBOS.set(k, []); CUBOS.get(k).push(c); } });
+const libre = (x, y) => (PASOS.some(p => aSeg(p[0], p[1], x, y) < p[2] - 16) || PLAZAS.some(l => dentroDe(l, x, y) && alBorde(l, x, y) > 16)) && !(CUBOS.get(Math.floor(x / CUB) + ',' + Math.floor(y / CUB)) || []).some(c => Math.hypot(x - c[0], y - c[1]) < c[2] + M);
+
+/* camino más corto hasta el punto tocado (A* con montículo) */
+const CEL = 20, GW = Math.ceil(MUNDO[2] / CEL), GH = Math.ceil(MUNDO[3] / CEL), REJA = new Uint8Array(GW * GH), LIBRES = [];
+for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (libre(i * CEL + 10, j * CEL + 10)) { REJA[j * GW + i] = 1; LIBRES.push(j * GW + i); }
+const recto = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 8); for (let i = 1; i <= n; i++) if (!libre(mix(a[0], b[0], i / n), mix(a[1], b[1], i / n))) return false; return true; };
+const G_ = new Float32Array(GW * GH), DE = new Int32Array(GW * GH);
+function camino(a, b) {
+  if (libre(...b) && Math.hypot(a[0] - b[0], a[1] - b[1]) < 900 && recto(a, b)) return [b];
+  const cercana = p => { let m = -1, md = 1e12; for (const k of LIBRES) { const q = (k % GW * CEL + 10 - p[0]) ** 2 + ((k / GW | 0) * CEL + 10 - p[1]) ** 2; if (q < md) { md = q; m = k; } } return m; };
+  const s = cercana(a), t = cercana(b), H = [], tx = t % GW, ty = t / GW | 0; G_.fill(1e9); DE.fill(-1); G_[s] = 0;
+  const mete = (f, k) => { let i = H.length; H.push([f, k]); while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+  const saca = () => { const r = H[0], u = H.pop(); if (H.length) { H[0] = u; let i = 0; for (;;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < H.length && H[c][0] < H[m][0]) m = c; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return r; };
+  mete(0, s); while (H.length) { const k = saca()[1]; if (k === t) break; const kx = k % GW, ky = k / GW | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const q = k + dx + dy * GW; if (!REJA[q] || !REJA[k + dx] || !REJA[k + dy * GW]) continue; const c = G_[k] + Math.hypot(dx, dy); if (c < G_[q] - 1e-3) { G_[q] = c; DE[q] = k; mete(c + Math.hypot(kx + dx - tx, ky + dy - ty), q); } } }
+  const l = []; for (let k = t; k >= 0 && k !== s; k = DE[k]) l.unshift([k % GW * CEL + 10, (k / GW | 0) * CEL + 10]); if (libre(...b)) l.push(b);
+  const r = []; let p = a; for (let i = 0; i < l.length;) { let j = Math.min(l.length - 1, i + 45); while (j > i && !recto(p, l[j])) j--; r.push(l[j]); p = l[j]; i = j + 1; } return r;
+}
+
+/* ===== Figuras ===== */
+const PIEL = ['#f3cba6','#e8b48c','#c98a5e','#a86d45','#8a5636'], PELO = ['#2b1a12','#4a2c1a','#7a4a25','#e0aa3e','#1c1210','#b9b2aa'], VIVO = ['#e2452c','#ffd21f','#1a6fd0','#24a36b','#ff8fb0','#8c4fc4','#ff8a1f','#19b5c4','#ffffff'];
+
+const elipse = (g, x, y, a, b, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(.1, a), Math.max(.1, b), rot, 0, TAU); g.fill(); };
+const linea = (g, pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); };
+const enSitio = (g, x, y, a, k, f) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k); f(); g.restore(); };
+function persona(g, x, y, a, L, paso, k = 1) {
+  elipse(g, x + 5 * k, y + 7 * k, 19 * k, 16 * k, 'rgba(7,30,40,.24)');
+  enSitio(g, x, y, a, k, () => {
+    const z = Math.sin(paso) * 9;
+    elipse(g, z, -6, 7, 4.2, '#fff'); elipse(g, -z, 6, 7, 4.2, '#fff');
+    linea(g, [[0, -15], [-z * .9 + 3, -19]], L.shirt, 8); linea(g, [[0, 15], [z * .9 + 3, 19]], L.shirt, 8);
+    elipse(g, -z * 1.1 + 6, -20, 4.2, 4.2, L.skin); elipse(g, z * 1.1 + 6, 20, 4.2, 4.2, L.skin);
+    elipse(g, 0, 0, 10.5, 18, L.shirt); elipse(g, -3, 0, 6, 13, 'rgba(0,0,0,.1)');
+    if (L.maestro) { g.save(); g.translate(17, 17); g.rotate(-.35); g.fillStyle = '#7a4a25'; g.fillRect(-7, -9, 15, 19); g.fillStyle = '#fff'; g.fillRect(-5, -7, 11, 15); g.fillStyle = '#7fa3b0'; for (let i = 0; i < 4; i++) g.fillRect(-3, -5 + i * 3.4, 7, 1.2); g.restore(); }
+    if (L.melena) elipse(g, -7, 0, 11, 12, L.hair);
+    if (L.colas) { elipse(g, -4, -14, 6, 5, L.hair, .5); elipse(g, -4, 14, 6, 5, L.hair, -.5); }
+    elipse(g, 2.5, 0, 11, 11, L.skin); elipse(g, 13, 0, 2.6, 2.4, L.skin);
+    elipse(g, 7.5, -10, 2.6, 2, L.skin); elipse(g, 7.5, 10, 2.6, 2, L.skin);
+    elipse(g, -.5, 0, 11, 11.5, L.hair);
+    if (L.rizos) for (let i = 0; i < 9; i++) elipse(g, -1.5 + Math.cos(i * .7 + .8) * 10, Math.sin(i * .7 + .8) * 10.5, 4.6, 4.6, L.hair);
+    if (L.hat && L.ala) { elipse(g, 1, 0, 17, 17, L.hat); elipse(g, 0, 0, 10.5, 10.5, '#8a5a2b'); elipse(g, 0, 0, 9.5, 9.5, '#fbeab4'); }
+    else if (L.hat) { elipse(g, 11, 0, 8, 9, mezcla('#000000', L.hat.length === 7 ? L.hat : '#ffffff', .78)); elipse(g, 0, 0, 12, 12, L.hat); elipse(g, 0, 0, 2, 2, 'rgba(0,0,0,.25)'); }
+    else elipse(g, -3, -3, 5, 3.4, 'rgba(255,255,255,.16)', -.6);
+  });
+}
+
+function palmera(g, o, t) {
+  elipse(g, o.x + 14, o.y + 18, 36 * o.k, 34 * o.k, 'rgba(7,30,40,.2)');
+  enSitio(g, o.x, o.y, o.a + Math.sin(t * .7 + o.a) * .04, o.k, () => {
+    for (let i = 0; i < 11; i++) { g.save(); g.rotate(i * TAU / 11 + Math.sin(t + i) * .03); const c = i % 2 ? '#2f8a43' : '#43a552'; g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(20, -11, 45, 3); g.quadraticCurveTo(20, 9, 0, 0); g.fill(); linea(g, [[4, 0], [40, 2]], '#8fd07c', 1.2); g.restore(); }
+    elipse(g, 0, 0, 5, 5, '#8a5a2b');
+  });
+}
+
+const octo = (g, x, y, R, c, a = TAU / 16) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) g.lineTo(x + Math.cos(a + i * TAU / 8) * R, y + Math.sin(a + i * TAU / 8) * R); g.closePath(); g.fill(); };
+const caja = (g, x, y, w, h, c, r = 0) => { g.fillStyle = c; g.beginPath(); r && g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+function guagua(g, x, y, a, c, n) {
+  enSitio(g, x + 7, y + 10, a, 1, () => caja(g, -128, -40, 256, 80, 'rgba(20,30,35,.32)', 14));
+  enSitio(g, x, y, a, 1, () => {
+    const [c1, c2] = c ? ['#1698a8', '#e8f6f4'] : ['#ffcf1a', '#fff3b8'];
+    caja(g, 104, -47, 9, 10, '#26363c', 3); caja(g, 104, 37, 9, 10, '#26363c', 3);
+    caja(g, -128, -40, 256, 80, c1, 14); caja(g, -120, -34, 226, 68, c2, 9); caja(g, -120, -30, 220, 60, c1, 7); caja(g, 108, -33, 14, 66, '#173042', 6); caja(g, 111, -26, 4, 24, 'rgba(255,255,255,.5)', 2);
+    caja(g, -92, -20, 62, 40, 'rgba(255,255,255,.85)', 5); for (let i = 0; i < 5; i++) caja(g, -84 + i * 11, -14, 5, 28, 'rgba(20,50,60,.3)'); caja(g, 58, -14, 26, 28, 'rgba(255,255,255,.55)', 4);
+    g.fillStyle = c ? '#fff' : '#17252b'; g.font = '400 32px "Lilita One","Arial Black",Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(14, 0); if (Math.cos(a) < -.5) g.rotate(Math.PI); g.fillText(n, 0, 1); g.restore();
+    elipse(g, 122, -26, 4, 7, '#fffbe0'); elipse(g, 122, 26, 4, 7, '#fffbe0'); caja(g, -128, -32, 5, 13, '#e2452c', 2); caja(g, -128, 19, 5, 13, '#e2452c', 2);
+  });
+}
+function coche(g, x, y, a, c) {
+  enSitio(g, x + 5, y + 8, a, 1, () => caja(g, -52, -27, 104, 54, 'rgba(20,30,35,.32)', 16));
+  enSitio(g, x, y, a, 1, () => { caja(g, -52, -27, 104, 54, c, 16); caja(g, 8, -23, 20, 46, '#173042', 8); caja(g, -38, -22, 14, 44, '#173042', 6); caja(g, -26, -21, 36, 42, c, 6); caja(g, -22, -17, 28, 34, 'rgba(255,255,255,.22)', 6); elipse(g, 48, -17, 4, 6, '#fffbe0'); elipse(g, 48, 17, 4, 6, '#fffbe0'); elipse(g, -50, -18, 2.5, 6, '#e2452c'); elipse(g, -50, 18, 2.5, 6, '#e2452c'); });
+}
+function paloma(g, x, y, a, ala, k, alto) {
+  if (alto > 1) elipse(g, x + alto * .5, y + alto * .7, 9, 5, 'rgba(20,30,35,.18)', a); else elipse(g, x + 2, y + 3, 9, 5.5, 'rgba(20,30,35,.24)', a);
+  enSitio(g, x, y, a, k * (1 + alto / 160), () => { if (ala) [-1, 1].forEach(q => { g.fillStyle = '#a9b6be'; g.beginPath(); g.moveTo(5, 0); g.quadraticCurveTo(8, q * 12 * ala, -4, q * 22 * ala); g.quadraticCurveTo(-5, q * 8, -6, 0); g.fill(); }); caja(g, -15, -3, 9, 6, '#6a7a84', 2); elipse(g, 0, 0, 9.5, 5.6, '#8f9ea8'); if (!ala) { linea(g, [[-6, -4], [3, -4.6]], '#6a7a84', 1.6); linea(g, [[-6, 4], [3, 4.6]], '#6a7a84', 1.6); } elipse(g, 9, 0, 4.2, 3.8, '#4d6f73'); elipse(g, 13.5, 0, 2.2, 1.1, '#e79a3c'); });
+}
+function sentado(g, x, y, a, L) { enSitio(g, x, y, a, 1, () => { linea(g, [[0, -6], [18, -6]], L.pant || '#38505c', 8); linea(g, [[0, 6], [18, 6]], L.pant || '#38505c', 8); elipse(g, 21, -6, 5, 4, '#26363c'); elipse(g, 21, 6, 5, 4, '#26363c'); }); persona(g, x, y, a, L, 0, .88); }
+function banco(g, x, y, a) { enSitio(g, x, y, a, 1, () => { caja(g, -8, -44, 26, 96, 'rgba(60,40,20,.25)', 4); caja(g, -14, -48, 28, 96, '#5b3a1e', 4); for (let i = 0; i < 3; i++) caja(g, -6 + i * 6.5, -46, 5, 92, '#b97f45', 2); caja(g, -14, -46, 5, 92, '#8a5a2b', 2); }); }
+const copas = new Map();
+function copa(R, v) { /* laurel de Indias, dibujado una vez */
+  const id = R + ',' + v; let c = copas.get(id); if (c) return c; c = document.createElement('canvas'); const T = Math.ceil(R * 2.5 * K); c.width = c.height = T; const g = c.getContext('2d'), r = azar(v * 37 + 5); g.setTransform(K, 0, 0, K, T / 2, T / 2);
+  [['#1e5b36', 1, 26], ['#2a7443', .86, 26], ['#3b8f50', .68, 24], ['#56aa5c', .46, 16]].forEach(([col, k, n], z) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + r() * .4, q = Math.sqrt(r()) * R * k * .4 + R * k * .42, t = R * (.22 - z * .03) * (.8 + r() * .5); elipse(g, Math.cos(a) * q - z * 4, Math.sin(a) * q - z * 5, t, t * .92, col); } if (z < 3) elipse(g, -z * 4, -z * 5, R * k * .62, R * k * .6, col); });
+  for (let i = 0; i < 60; i++) { const a = r() * TAU, q = Math.sqrt(r()) * R * .9; elipse(g, Math.cos(a) * q - 4, Math.sin(a) * q - 5, 3.4, 1.8, r() < .5 ? 'rgba(190,230,140,.5)' : 'rgba(15,60,35,.4)', r() * 3); }
+  copas.set(id, c); return c;
+}
+/* ===== Terreno y edificios ===== */
+const TEJADOS = ['#fbf3e2','#f3e3c3','#ffffff','#f2c9a5','#e9b08a','#f7dfa0','#d9e6e8','#eec3b5'], RISCO_C = ['#ffd15c','#f58a6b','#7fc8c4','#ffffff','#f7a9b8','#9fd48c','#8fb8e8','#f2a53c','#e76f51','#fff0c9'];
+const centro = l => [l.reduce((s, p) => s + p[0], 0) / l.length, l.reduce((s, p) => s + p[1], 0) / l.length], eje = (l, i, j) => Math.atan2(l[j][1] - l[i][1], l[j][0] - l[i][0]);
+const MAR = zd([[905,-300],[912,180],[886,262],[938,430],[1010,640],[1160,1000],[1900,1000],[1900,-300]]);
+const RISCO = [...za([[588,326],[556,480],[470,584],[240,694],[-160,860]]), ...zb([[-160,1120],[700,1120]]), ...zc([[460,1130],[490,980],[500,700],[440,560],[340,400],[240,250],[150,120]]), ...za([[690,690],[702,600],[684,474],[676,346]])];
+const MESETA = zb([[784,206],[740,176],[560,284],[400,412],[270,466],[120,574],[118,612],[330,760],[430,840],[650,968],[1010,880],[960,792],[840,730],[712,440],[676,320]]);
+const BARRIO = [...zc([[30,130],[150,120],[240,250],[330,400],[430,560],[492,700],[484,980],[470,1090],[150,1090],[165,900],[100,850],[110,745],[150,690],[130,560],[110,430],[60,330]])];
+const PARQUE = zd([[338,382],[548,284],[600,330],[688,592],[572,640],[536,588],[508,536],[440,592],[412,588]]);
+const VIAS = { rc: zd([[540,60],[604,290],[652,425],[694,560],[800,830],[900,1060]]), rt: zd([[150,-60],[225,130],[300,320],[352,452],[384,548],[416,592],[470,602],[528,586],[560,622],[640,840],[720,1040]]), bm: [...zd([[760,150],[560,238],[330,375],[120,485],[0,548]]), ...za([[1000,200],[890,255],[792,294]])], pm: [...za([[560,20],[650,160],[748,300],[850,480],[940,640],[1000,760]]), ...zc([[430,290],[560,560],[640,690],[738,830],[748,900],[690,985],[640,1080]])], dg: [...za([[430,250],[560,303],[640,302],[676,318],[704,350],[742,440],[810,560],[850,640],[870,760],[940,900]]), ...zc([[340,400],[440,560],[505,700],[514,820],[500,985],[495,1100]])], tn: za([[812,288],[650,296],[594,306],[554,362],[534,452],[468,548],[250,656],[-150,836]]), gc: zd([[720,-120],[820,250],[882,400],[1030,750],[1120,1000]]), md: za([[900,-60],[700,236],[560,300],[430,250]]) };
+const CASTILLO_REY = zb([[158,602],[288,530],[288,496],[344,462],[344,522],[332,528],[340,632],[358,722],[290,682],[290,654]]), MATA = za([[606,346],[664,350],[690,372],[676,462],[640,456],[600,454],[612,400]]), GABINETE = zc([[877,635],[925,600],[949,662],[915,690]]), SANNICOLAS = zc([[566,884],[628,866],[636,900],[574,918]]), CABILDO = za([[905,300],[960,276],[1000,350],[940,384]]), SFRANCISCO = zc([[690,585],[770,545],[836,600],[776,606],[712,640]]), COMANDANCIA = zd([[262,428],[318,404],[368,556],[330,580]]);
+const CASAS = [], CASITAS = [], ROCAS = [], PORTALES = [], CASCO = [];
+(() => {
+  const r = azar(61), dentroR = p => dentroDe(RISCO, ...p) && alBorde(RISCO, ...p) > 150, dentroM = p => dentroDe(MAR, ...p) && alBorde(MAR, ...p) > 150;
+  for (let y = -900; y < 1140; y += 41) for (let x = -700; x < 1420; x += 39) { const p = pt([x, y]); if (dentroR(p) || dentroM(p)) { r(); r(); continue; } CASAS.push({ x: p[0], y: p[1], a: -.47, w: 156, h: 164, c: r() * 8 | 0, k: r() }); }
+  [3, 18, 20].forEach(n => { const o = CALLES[n]; for (const l of [1, -1]) for (let s = 0; s < o.v.L - 20;) { const w = 100 + r() * 80, e = Math.min(s + w, o.v.L), m = (s + e) / 2, off = n === 3 && l < 0 ? 170 : 0, p = en(o.v, m, l * (o.hw + 105 + off)); CASAS.push({ x: p[0], y: p[1], a: rumbo(o.v, m) - Math.PI / 2, w: 210, h: e - s - 3, c: r() * 8 | 0, k: r() }); if (!off) PORTALES.push({ p: en(o.v, m, l * o.hw), a: rumbo(o.v, m) - Math.PI / 2, L: e - s, l, t: r() }); s = e; } });
+  const caja0 = [Math.min(...BARRIO.map(p => p[0])), Math.min(...BARRIO.map(p => p[1])), Math.max(...BARRIO.map(p => p[0])), Math.max(...BARRIO.map(p => p[1]))];
+  for (let y = caja0[1]; y < caja0[3]; y += 70) for (let x = caja0[0]; x < caja0[2]; x += 74) { const px = x + (r() - .5) * 22, py = y + (r() - .5) * 20, w = 58 + r() * 20, h = 54 + r() * 18, c = r() * 10 | 0, k = r(), a = -.9 + (r() - .5) * .3; if (!dentroDe(BARRIO, px, py) || PASOS.some(q => aSeg(q[0], q[1], px, py) < q[2] + 34) || VIAS.dg.some((q, i) => i && aSeg(VIAS.dg[i - 1], q, px, py) < 84)) continue; CASITAS.push({ x: px, y: py, w, h, c, k, a }); }
+  for (let i = 0; i < 1500; i++) { const x = mix(MUNDO[0], pt([260, 0])[0], r()), y = mix(pt([0, -210])[1], MUNDO[3], r()), k = r(), R = r(); if (!dentroDe(RISCO, x, y) || dentroDe(BARRIO, x, y) || dentroDe(MESETA, x, y) && k > .35 || PASOS.some(q => aSeg(q[0], q[1], x, y) < q[2] + 26) || dentroDe(MATA, x, y)) continue; ROCAS.push({ x, y, k, R }); }
+})();
+const HITOS = [
+  ['Estación de guaguas', uno(zd,716,420), 24], ['Ermita de\nSan Telmo', pt([562.6 + 490, -914.4 + 558]), 23], ['Barandal sobre\nel túnel', uno(za,738,343), 19], ['Castillo\nde Mata', uno(za,684,418), 24], ['Monumento a\nAlonso Alvarado', uno(za,566,648), 20], ['Castillo\ndel Rey', uno(zb,304,592), 32], ['Hospital\nMilitar', uno(zb,585,632), 34], ['Risco de San Nicolás', uno(zc,250,560), 30], ['Iglesia de\nSan Nicolás', centro(SANNICOLAS), 21], ['Gabinete\nLiterario', centro(GABINETE), 23], ['Muralla', uno(za,650,535), 20], ['Cabildo', centro(CABILDO), 24], ['Parque San Telmo', uno(zd,500,418), 28], ['San Francisco', centro(SFRANCISCO), 21], ['Quiosco', uno(zd,372,376), 16], ['Alameda de Colón', uno(zc,852,676), 21], ['Plaza de Cairasco', uno(zc,956,770), 21]
+].map(([n, p, px]) => ({ n, p, px }));
+
+const trazaPoli = (g, l) => { g.beginPath(); l.forEach(p => g.lineTo(p[0], p[1])); g.closePath(); };
+function casa(g, [x, y, w, h, c, k]) {
+  caja(g, x + 12, y + 14, w, h, 'rgba(30,45,50,.3)'); caja(g, x, y, w, h, TEJADOS[c]); g.strokeStyle = 'rgba(90,60,30,.3)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.strokeStyle = 'rgba(90,60,30,.16)'; g.lineWidth = 4; g.strokeRect(x + 9, y + 9, w - 18, h - 18);
+  const mx = x + w / 2, my = y + h / 2;
+  if (k < .25) for (let i = 0; i < 3; i++) { caja(g, mx - 34 + i * 23, my - 26, 18, 32, '#1f4a78'); caja(g, mx - 34 + i * 23, my - 11, 18, 2, 'rgba(255,255,255,.4)'); }
+  else if (k < .5) { linea(g, [[mx - 40, my + 6], [mx + 36, my + 6]], '#7c8c92', 1.5); for (let i = 0; i < 5; i++) caja(g, mx - 36 + i * 14, my + 6, 10, 15, VIVO[(i + c) % 9]); caja(g, mx + 4, my - 40, 30, 28, 'rgba(90,60,30,.22)'); }
+  else if (k < .75) { caja(g, mx - 16, my - 26, 40, 36, 'rgba(60,80,90,.3)'); caja(g, mx - 20, my - 30, 40, 36, 'rgba(255,255,255,.6)'); elipse(g, mx - 38, my + 28, 10, 10, '#3b8f50'); elipse(g, mx - 20, my + 32, 7, 7, '#56aa5c'); }
+  else { elipse(g, mx - 14, my - 10, 12, 12, '#3b86b5'); elipse(g, mx - 16, my - 12, 8, 8, '#5aa5d2'); elipse(g, mx + 16, my - 10, 12, 12, '#d3dade'); }
+}
+
+
+function edificio(g, o) {
+  enSitio(g, o.x, o.y, o.a, 1, () => { const x = -o.w / 2, y = -o.h / 2;
+    if (!o.hito) return casa(g, [x, y, o.w, o.h, o.c, o.k]);
+    caja(g, x + 12, y + 14, o.w, o.h, 'rgba(30,45,50,.34)'); caja(g, x, y, o.w, o.h, '#8d6d3c'); caja(g, x + 4, y + 4, o.w - 8, o.h - 8, '#fffaf0'); caja(g, x + 11, y + 11, o.w - 22, o.h - 22, o.teja ? '#c9623f' : o.col);
+    if (o.teja) for (let k = x + 14; k < x + o.w - 14; k += 9) caja(g, k, y + 11, 3, o.h - 22, 'rgba(90,30,15,.25)');
+    const f = o.l > 0 ? x : x + o.w - 20; caja(g, f, y, 20, o.h, '#fffaf0'); for (let k = y + 14; k < y + o.h - 6; k += 18) { elipse(g, f + 10, k, 6.5, 6.5, o.teja ? '#3b8f6b' : o.col); elipse(g, f + 10, k, 2.6, 2.6, '#e0a82a'); } });
+}
+function bloque(g, l, c, borde = '#fffaf0', h = 16) { g.lineJoin = 'round'; g.save(); g.translate(h, h * 1.15); trazaPoli(g, l); g.fillStyle = 'rgba(30,45,50,.34)'; g.fill(); g.restore(); trazaPoli(g, l); g.fillStyle = c; g.fill(); g.save(); g.clip(); g.strokeStyle = borde; g.lineWidth = 26; g.stroke(); g.strokeStyle = 'rgba(110,80,45,.6)'; g.lineWidth = 4; g.stroke(); g.restore(); }
+const trazo = (g, v, w, c, a = 0, b = v.c.length - 1) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); for (let i = a; i <= b; i += 1) g.lineTo(v.c[i][0], v.c[i][1]); g.stroke(); };
+const cebra = (g, x, y, a, n, L) => enSitio(g, x, y, a, 1, () => { for (let i = 0; i < n; i++) caja(g, (i - n / 2) * 22, -L / 2, 12, L, '#fff'); });
+function estatua(g, x, y, a) { caja(g, x - 24 + 8, y - 24 + 11, 48, 48, 'rgba(50,40,30,.3)', 4); caja(g, x - 26, y - 26, 52, 52, '#8d8a86', 4); caja(g, x - 21, y - 21, 42, 42, '#c4beb3', 3); persona(g, x, y, a, { skin: '#4d6b5f', hair: '#3b554b', shirt: '#5c8072' }, 0, .95); }
+
+function ermita(g) {
+  const [x, y, w, h] = [270, 1198, 350, 196];
+  
+  caja(g, x - 14, y + 18, w, h, 'rgba(50,40,30,.36)'); caja(g, x, y, w, h, '#fbf6ea'); /* muros encalados */
+  const tejas = (a, b, c, d, dir) => { caja(g, a, b, c, d, dir > 0 ? '#b9583a' : '#d0714c'); for (let i = 0; i < c / 9; i++) { caja(g, a + i * 9, b, 2.5, d, 'rgba(90,30,15,.28)'); caja(g, a + i * 9 + 4, b, 2, d, 'rgba(255,220,190,.22)'); } };
+  tejas(x + 96, y + 12, w - 126, (h - 24) / 2, -1); tejas(x + 96, y + h / 2, w - 126, (h - 24) / 2, 1); caja(g, x + 96, y + h / 2 - 4, w - 126, 8, '#8f3f27');
+  /* capilla mayor, cubierta a cuatro aguas */
+  const cx = x + 56, cy = y + h / 2, q = 46; caja(g, cx - q + 6, cy - q - 22 + 8, q * 2, q * 2 + 44, 'rgba(50,30,20,.25)'); [['#d0714c', [-1, -1], [1, -1]], ['#a94e32', [1, -1], [1, 1]], ['#b9583a', [1, 1], [-1, 1]], ['#dc8360', [-1, 1], [-1, -1]]].forEach(([c, a, b]) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + a[0] * q, cy + a[1] * (q + 22)); g.lineTo(cx + b[0] * q, cy + b[1] * (q + 22)); g.fill(); }); elipse(g, cx, cy, 6, 6, '#fbf6ea');
+  /* fachada con espadaña, campanas y puerta */
+  caja(g, x + w - 26, y - 6, 26, h + 12, '#8d8272'); caja(g, x + w - 22, y - 2, 18, h + 4, '#fbf6ea'); caja(g, x + w - 32, cy - 40, 34, 80, '#7d7263', 3); caja(g, x + w - 28, cy - 35, 26, 70, '#c9bda6', 3); [-18, 18].forEach(d => { elipse(g, x + w - 15, cy + d, 9, 9, '#6b4a12'); elipse(g, x + w - 16, cy + d - 1, 6, 6, '#e0a82a'); }); linea(g, [[x + w - 15, cy - 7], [x + w - 15, cy + 7]], '#3a2f25', 3); linea(g, [[x + w - 19, cy], [x + w - 9, cy]], '#3a2f25', 3);
+  for (let i = 0; i < 3; i++) caja(g, x + w + i * 5, cy - 36 + i * 5, 6, 72 - i * 10, ['#a79c89', '#bfb4a0', '#d6ccb8'][i]);
+}
+
+
+function quiosco(g) {
+  const x = 0, y = 0; elipse(g, x, y, 118, 118, '#d9bf92'); elipse(g, x, y, 112, 112, '#f1e2c0'); for (let i = 0; i < 24; i++) elipse(g, x + Math.cos(i * TAU / 24) * 101, y + Math.sin(i * TAU / 24) * 101, 5, 5, i % 2 ? '#2f7fae' : '#3b8f6b');
+  octo(g, x + 14, y + 18, 88, 'rgba(50,40,30,.34)');
+  for (let i = 0; i < 8; i += 2) enSitio(g, x, y, i * TAU / 8, 1, () => { for (let k = 0; k < 6; k++) caja(g, 72, -30 + k * 10, 25, 10, k % 2 ? '#fff' : '#3b8f6b'); }); /* toldos */
+  octo(g, x, y, 86, '#8d6d3c'); octo(g, x, y, 82, '#f7efda'); octo(g, x, y, 72, '#2f7fae'); octo(g, x, y, 60, '#f7efda');
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8, b = TAU / 16 + a; enSitio(g, x + Math.cos(a) * 61, y + Math.sin(a) * 61, a, 1, () => { [-12, 0, 12].forEach(d => { elipse(g, 0, d, 4, 4, '#ffd21f'); elipse(g, 0, d, 1.8, 1.8, '#e2452c'); }); }); elipse(g, x + Math.cos(b) * 78, y + Math.sin(b) * 78, 9, 9, '#3b8f6b'); elipse(g, x + Math.cos(b) * 78, y + Math.sin(b) * 78, 5, 5, '#ffd21f'); }
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#3b8f6b' : '#57ab84'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(TAU / 16 + i * TAU / 8) * 48, y + Math.sin(TAU / 16 + i * TAU / 8) * 48); g.lineTo(x + Math.cos(TAU / 16 + (i + 1) * TAU / 8) * 48, y + Math.sin(TAU / 16 + (i + 1) * TAU / 8) * 48); g.fill(); }
+  octo(g, x, y, 20, '#f7efda'); octo(g, x, y, 14, '#e0a82a'); elipse(g, x - 2, y - 2, 6, 6, '#fff3b8');
+}
+
+
+const tejas = (g, x, y, w, h, c) => { caja(g, x, y, w, h / 2, c[0]); caja(g, x, y + h / 2, w, h / 2, c[1]); for (let k = x + 4; k < x + w - 3; k += 9) { caja(g, k, y, 2.5, h, 'rgba(90,30,15,.26)'); caja(g, k + 4, y, 2, h, 'rgba(255,225,195,.2)'); } caja(g, x, y + h / 2 - 3, w, 6, '#8f3f27'); }, BARRO = ['#d0714c', '#b9583a'];
+const dentroPoli = (g, l, f) => { g.save(); trazaPoli(g, l); g.clip(); f(); g.restore(); };
+const calzada = (g, l, w) => { linea(g, l, '#cfc6b4', w + 40); linea(g, l, '#6b757a', w); };
+function muro(g, l, w = 22) { g.save(); g.translate(9, 12); linea(g, l, 'rgba(50,35,20,.35)', w); g.restore(); linea(g, l, '#7d6a4c', w); linea(g, l, '#c9b28a', w - 7); const v = via(l); for (let s = 6; s < v.L; s += 19) { const p = en(v, s); enSitio(g, p[0], p[1], rumbo(v, s), 1, () => caja(g, -5, -w / 2 - 2, 10, w + 4, '#a8916a', 2)); } }
+function terreno(g, v, x0, y0, x1, y1) {
+  g.lineJoin = 'round'; trazaPoli(g, RISCO); g.fillStyle = '#b98f5c'; g.fill(); g.strokeStyle = '#a07a4c'; g.lineWidth = 10; g.stroke();
+  dentroPoli(g, RISCO, () => { [['#c39a66', 1040], ['#cba571', 760], ['#d3b07d', 500], ['#dbbc8a', 270], ['#e2c796', 90]].forEach(([c, w]) => { trazaPoli(g, MESETA); g.strokeStyle = 'rgba(120,80,40,.28)'; g.lineWidth = w + 9; g.stroke(); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }); trazaPoli(g, MESETA); g.fillStyle = '#e9d3a5'; g.fill(); });
+  ROCAS.forEach(o => { if (!v(o.x, o.y, 40)) return; if (o.k < .3) { elipse(g, o.x + 4, o.y + 6, 13 + o.R * 9, 10 + o.R * 7, 'rgba(60,40,20,.25)'); elipse(g, o.x, o.y, 13 + o.R * 9, 10 + o.R * 7, '#8a6b48'); elipse(g, o.x - 3, o.y - 3, 8 + o.R * 6, 6 + o.R * 4, '#b08f66'); } else if (o.k < .72) { elipse(g, o.x + 3, o.y + 5, 15, 13, 'rgba(60,40,20,.22)'); for (let i = 0; i < 7; i++) { const a = i * .9 + o.R * 5; linea(g, [[o.x, o.y], [o.x + Math.cos(a) * (11 + o.R * 7), o.y + Math.sin(a) * (11 + o.R * 7)]], i % 2 ? '#6f9a4a' : '#8fb85c', 4); } elipse(g, o.x, o.y, 3, 3, '#d9d06a'); } else linea(g, [[o.x, o.y], [o.x + 10, o.y - 4], [o.x + 20, o.y]], 'rgba(110,75,40,.35)', 2); });
+}
+function casita(g, o) { enSitio(g, o.x, o.y, o.a, 1, () => { const x = -o.w / 2, y = -o.h / 2; caja(g, x + 9, y + 12, o.w, o.h, 'rgba(50,30,20,.32)', 3); caja(g, x, y, o.w, o.h, '#fffaf0', 3); caja(g, x + 3, y + 3, o.w - 6, o.h - 6, RISCO_C[o.c], 2); g.strokeStyle = 'rgba(60,30,20,.2)'; g.lineWidth = 2; g.strokeRect(x + 8, y + 8, o.w - 16, o.h - 16); if (o.k < .3) { elipse(g, x + 18, y + 18, 7, 7, '#3b86b5'); elipse(g, x + 17, y + 17, 4.5, 4.5, '#7fc0e0'); } else if (o.k < .6) { linea(g, [[x + 10, 4], [-x - 10, 4]], '#6b757a', 1.3); for (let i = 0; i < 4; i++) caja(g, x + 13 + i * 11, 4, 8, 11, VIVO[(o.c + i) % 9]); } else if (o.k < .8) { caja(g, -8, -8, 18, 16, 'rgba(40,30,30,.3)', 2); caja(g, -11, -11, 18, 16, '#fffaf0', 2); } }); }
+function castilloMata(g) {
+  bloque(g, MATA, '#c9b28a', '#8f7a55', 20); trazaPoli(g, PATIO); g.fillStyle = '#e6d6b2'; g.fill(); g.strokeStyle = '#7d6a4c'; g.lineWidth = 7; g.stroke();
+  dentroPoli(g, PATIO, () => { for (let i = 0; i < 60; i++) { const p = [PATIO[0][0] - 60 + (i * 53 % 330), PATIO[0][1] + (i * 97 % 350)]; caja(g, p[0], p[1], 14, 9, 'rgba(130,100,60,.16)', 2); } });
+  /* restos del cubelo, la torre redonda original */ const [x, y] = CUBELO; elipse(g, x, y, 62, 62, '#6f5a3a'); elipse(g, x, y, 56, 56, '#a88d60'); elipse(g, x, y, 38, 38, '#5b4a30'); elipse(g, x - 2, y - 3, 33, 33, '#8a7350'); for (let i = 0; i < 15; i++) { const a = i * TAU / 15; enSitio(g, x + Math.cos(a) * 47, y + Math.sin(a) * 47, a, 1, () => caja(g, -7, -8, 14, 16, i % 3 ? '#c9b083' : '#b89c6c', 3)); } linea(g, [[x - 50, y - 50], [x + 14, y - 70], [x + 62, y - 34]], '#2c5d4c', 4);
+  za([[672,384],[678,410],[674,436],[606,392],[604,424]]).forEach(p => { elipse(g, p[0], p[1], 12, 12, '#7d6a4c'); elipse(g, p[0], p[1], 8, 8, '#d9c59a'); });
+}
+function castilloRey(g) {
+  bloque(g, CASTILLO_REY, '#cdb183', '#7d6a4c', 26); dentroPoli(g, CASTILLO_REY, () => { trazaPoli(g, CASTILLO_REY); g.strokeStyle = '#a8916a'; g.lineWidth = 54; g.stroke(); g.strokeStyle = '#5f4d33'; g.lineWidth = 5; g.stroke(); const [x, y] = centro(CASTILLO_REY); caja(g, x - 20, y - 130, 130, 60, '#8d7853', 4); caja(g, x - 14, y - 124, 118, 48, '#d0714c', 3); caja(g, x + 40, y + 20, 70, 150, '#8d7853', 4); caja(g, x + 46, y + 26, 58, 138, '#c9623f', 3); });
+  zb([[186,598],[270,548],[336,482],[338,560],[346,680]]).forEach((p, i) => enSitio(g, p[0], p[1], [-2.2, -2, -1.2, -.2, .5][i], 1, () => { caja(g, -12, -11, 24, 22, '#5b3a1e', 3); caja(g, -10, -6, 48, 12, '#26363c', 5); elipse(g, 38, 0, 6, 6.5, '#3d4d54'); elipse(g, 40, 0, 3, 3.4, '#0d1518'); }));
+}
+function hospital(g) {
+  const z = (x, y, a, w, h, c = '#f4efe4') => enSitio(g, ...uno(zb, x, y), a, 1, () => { caja(g, -w / 2 + 14, -h / 2 + 18, w, h, 'rgba(50,40,30,.3)', 4); caja(g, -w / 2, -h / 2, w, h, '#b9ae9c', 4); caja(g, -w / 2 + 6, -h / 2 + 6, w - 12, h - 12, c, 3); for (let k = -w / 2 + 22; k < w / 2 - 16; k += 34) caja(g, k, -h / 2 + 14, 18, 10, 'rgba(70,110,125,.35)', 2); });
+  trazaPoli(g, zb([[404,452],[680,330],[708,444],[828,726],[956,800],[940,862],[660,930],[440,792],[388,740],[414,560]])); g.fillStyle = '#efe6b8'; g.fill(); g.strokeStyle = '#8d8272'; g.lineWidth = 5; g.stroke();
+  [[[424,470],[424,520],[560,680],[640,860],[700,870],[770,770],[770,700],[640,470],[424,474]], [[640,470],[800,690],[780,790]]].forEach(l => linea(g, zb(l), '#8b9498', 32));
+  z(484, 430, -.05, 250, 110); z(628, 430, -.03, 290, 110); z(472, 506, -.08, 230, 130); z(698, 494, -.65, 160, 230); z(520, 545, .82, 330, 170); z(615, 640, .84, 520, 200); z(668, 770, -.45, 300, 150); z(816, 822, .7, 190, 190);
+  const h = uno(zb, 508, 715); enSitio(g, h[0], h[1], -.6, 1, () => { caja(g, -110, -110, 220, 220, '#a8b0b8', 6); elipse(g, 0, 0, 86, 86, '#fff'); elipse(g, 0, 0, 78, 78, '#8f98a2'); caja(g, -34, -42, 14, 84, '#fff'); caja(g, 20, -42, 14, 84, '#fff'); caja(g, -24, -7, 48, 14, '#fff'); });
+  const c = uno(zb, 605, 600); caja(g, c[0] - 16, c[1] - 50, 32, 100, '#e2452c', 3); caja(g, c[0] - 50, c[1] - 16, 100, 32, '#e2452c', 3);
+}
+function estacion(g) {
+  trazaPoli(g, zd([[700,262],[798,262],[850,380],[884,470],[874,548],[800,548],[780,400]])); g.fillStyle = '#6b757a'; g.fill(); trazaPoli(g, zd([[596,300],[660,252],[722,262],[792,360],[832,470],[826,548],[700,572],[664,430]])); g.fillStyle = '#b9b2a4'; g.fill(); g.strokeStyle = '#8f8878'; g.lineWidth = 9; g.stroke(); trazaPoli(g, EXPLANADA); g.fillStyle = '#e2d8c4'; g.fill(); g.strokeStyle = '#a59b88'; g.lineWidth = 8; g.stroke();
+  dentroPoli(g, EXPLANADA, () => { const [x, y] = EXPLANADA[0]; for (let i = -2; i < 22; i++) for (let k = -6; k < 24; k++) if ((i + k) & 1) caja(g, x + i * 60, y + k * 60, 60, 60, 'rgba(150,120,80,.13)'); });
+  /* barandilla del mirador, hacia el mar */ linea(g, zd([[664,272],[712,282],[770,370],[813,470],[810,526]]), '#2c5d4c', 6); via(zd([[664,272],[712,282],[770,370],[813,470],[810,526]])).c.forEach((p, i) => { if (i % 5 === 0) elipse(g, p[0], p[1], 5, 5, '#e0a82a'); });
+  const e = uno(zd, 640, 322); elipse(g, e[0], e[1], 92, 92, '#8c9aa0'); elipse(g, e[0], e[1], 84, 84, '#cfe3e6'); for (let i = 0; i < 12; i++) linea(g, [e, [e[0] + Math.cos(i * TAU / 12) * 84, e[1] + Math.sin(i * TAU / 12) * 84]], '#8fb6bf', 3); elipse(g, e[0], e[1], 16, 16, '#ffcf1a');
+}
+const CRUCES = [];
+(() => { const T = [['rc', 0], ['rt', 1], ['pm', 2], ['dg', 3]]; T.forEach(([n, via]) => { const l = VIAS[n]; let t = 0; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); CALLES.forEach((c, k) => { if (k === 8) return; c.v.pts.forEach((q, j, Q) => { if (!j) return; const p = Q[j - 1], d = (b[0] - a[0]) * (q[1] - p[1]) - (b[1] - a[1]) * (q[0] - p[0]); if (!d) return; const u = ((p[0] - a[0]) * (q[1] - p[1]) - (p[1] - a[1]) * (q[0] - p[0])) / d, m = ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / d; if (u >= 0 && u <= 1 && m >= 0 && m <= 1) CRUCES.push({ via, w: 88, p: t + u * L, x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, a: Math.atan2(b[1] - a[1], b[0] - a[0]) }); }); }); t += L; } }); })();
+function capaFija(g, x0, y0, x1, y1) {
+  const v = (x, y, R) => x > x0 - R && x < x1 + R && y > y0 - R && y < y1 + R, c1 = l => v(...centro(l), 900); caja(g, x0, y0, x1 - x0, y1 - y0, '#cfc7b6');
+  CASAS.forEach(o => { if (v(o.x, o.y, 170)) edificio(g, o); });
+  if (x0 < pt([780, 0])[0]) { terreno(g, v, x0, y0, x1, y1); trazaPoli(g, BARRIO); g.fillStyle = '#c9a877'; g.fill(); }
+  if (x1 > pt([1380, 0])[0]) { trazaPoli(g, MAR); g.fillStyle = '#1487aa'; g.fill(); g.strokeStyle = '#8d8272'; g.lineWidth = 34; g.stroke(); g.strokeStyle = '#6f6555'; g.lineWidth = 12; g.stroke(); linea(g, zd([[900,-300],[900,190],[874,262],[926,434],[1000,650],[1140,1000]]), '#e3d6bb', 40); }
+  /* parque */ if (c1(PARQUE)) { trazaPoli(g, PARQUE); g.lineJoin = 'round'; g.strokeStyle = '#a59b88'; g.lineWidth = 12; g.stroke(); g.fillStyle = '#e8d7b0'; g.fill(); [[[440,365],[540,310],[580,345],[590,400],[600,470],[520,505],[440,512],[412,440]], [[560,540],[610,520],[670,592],[585,622],[548,580]]].forEach(l => { trazaPoli(g, zd(l)); g.strokeStyle = '#ddd3c0'; g.lineWidth = 14; g.stroke(); g.fillStyle = '#6fb75a'; g.fill(); }); }
+  { const l = zc([[784,606],[832,588],[946,770],[890,806]]); if (c1(l)) { trazaPoli(g, l); g.strokeStyle = '#ddd3c0'; g.lineWidth = 16; g.stroke(); g.fillStyle = '#7cbf62'; g.fill(); } }
+  /* calzadas */ calzada(g, VIAS.bm, 84); calzada(g, VIAS.md, 72); calzada(g, VIAS.dg, 76); calzada(g, VIAS.pm, 88); calzada(g, VIAS.rt, 80); calzada(g, VIAS.rc, 88); calzada(g, VIAS.tn, 88); calzada(g, VIAS.gc, 230); [VIAS.dg, VIAS.pm, VIAS.rt, VIAS.rc].forEach((l, i) => linea(g, l, '#6b757a', [76, 88, 80, 88][i])); linea(g, VIAS.gc, '#8fbf72', 26); linea(g, VIAS.bm, '#6b757a', 84);
+  g.setLineDash([26, 28]); [VIAS.bm, VIAS.pm, VIAS.dg, VIAS.rc].forEach(l => { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.lineCap = 'butt'; g.beginPath(); l.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); }); g.setLineDash([]);
+  if (c1(EXPLANADA)) estacion(g);
+  CASITAS.forEach(o => { if (v(o.x, o.y, 70)) casita(g, o); });
+  if (c1(MESETA) || v(...uno(zb, 560, 650), 1700)) hospital(g);
+  [[CABILDO, '#d9e6e8'], [SFRANCISCO, '#fbf6ea'], [COMANDANCIA, '#e9b08a'], [GABINETE, '#f6c9b0'], [SANNICOLAS, '#fbf6ea']].forEach(([l, c]) => { if (c1(l)) bloque(g, l, c); });
+  if (c1(SANNICOLAS)) enSitio(g, ...centro(SANNICOLAS), eje(SANNICOLAS, 0, 1), 1, () => { tejas(g, -100, -56, 236, 112, BARRO); caja(g, -140, -72, 34, 144, '#c9bda6', 3); [-16, 16].forEach(y => { elipse(g, -123, y, 9, 9, '#6b4a12'); elipse(g, -124, y - 1, 6, 6, '#e0a82a'); }); });
+  if (c1(SFRANCISCO)) dentroPoli(g, SFRANCISCO, () => enSitio(g, ...centro(SFRANCISCO), -.48, 1, () => tejas(g, -290, -70, 560, 130, BARRO)));
+  if (c1(GABINETE)) { const [a, b] = centro(GABINETE); [[-60, -20], [50, 50], [56, -60], [-40, 70]].forEach(([x, y]) => { octo(g, a + x, b + y, 28, '#fffaf0'); octo(g, a + x, b + y, 22, '#8d5a6b'); elipse(g, a + x, b + y, 5, 5, '#e0a82a'); }); }
+  /* paseos, calles, senderos y escaleras */
+  const S = { paseo: ['#a99c86', '#e9d8b0'], calle: ['#9d8f78', '#ddcfb4'], sendero: ['#94703f', '#efd9a8'], escalera: ['#7d6a4c', '#d9c8a2'], cruce: ['#cfc6b4', '#cfc6b4'], patio: ['#7d6a4c', '#e6d6b2'] };
+  if (c1(MATA)) castilloMata(g);
+  trazaPoli(g, CAIRASCO); g.lineJoin = 'round'; g.strokeStyle = '#9d8f78'; g.lineWidth = 10; g.stroke();
+  CALLES.forEach(c => { if (c.t !== 'cruce') trazo(g, c.v, c.hw * 2 + 8, S[c.t][0]); }); CALLES.forEach(c => { if (c.t !== 'cruce') trazo(g, c.v, c.hw * 2, S[c.t][1]); }); trazaPoli(g, CAIRASCO); g.fillStyle = '#ead3ae'; g.fill();
+  dentroPoli(g, CAIRASCO, () => { const [x, y] = centro(CAIRASCO); for (let i = -8; i < 8; i++) for (let k = -10; k < 10; k++) if ((i + k) & 1) caja(g, x + i * 44, y + k * 44, 44, 44, 'rgba(190,120,75,.18)'); });
+  if (c1(PATIO)) dentroPoli(g, PATIO, () => castilloMata(g));
+  CALLES.forEach(c => { if (c.t === 'cruce' || c.t === 'patio') return; const paso = c.t === 'escalera' ? 17 : 26; for (let s = 10; s < c.v.L; s += paso) { const p = en(c.v, s); if (!v(p[0], p[1], 80)) continue; if (c.t === 'escalera') { linea(g, [en(c.v, s, c.hw - 4), en(c.v, s, 4 - c.hw)], 'rgba(90,65,35,.45)', 3); linea(g, [en(c.v, s + 4, c.hw - 4), en(c.v, s + 4, 4 - c.hw)], 'rgba(255,250,230,.6)', 2); } else if (c.t === 'sendero') { const q = en(c.v, s, Math.sin(s) * 22); elipse(g, q[0], q[1], 4, 3, 'rgba(120,85,45,.35)'); } else for (let d = -c.hw + 12, k = 0; d < c.hw - 6; d += 20, k++) { const q = en(c.v, s + (k % 2) * 12, d); caja(g, q[0] - 6, q[1] - 4, 13, 9, k % 3 ? 'rgba(120,95,60,.12)' : 'rgba(255,255,255,.22)', 3); } } });
+  [VIAS.rc, VIAS.rt, VIAS.pm, VIAS.dg].forEach((l, i) => linea(g, l, '#6b757a', [88, 80, 88, 76][i])); CRUCES.forEach(c => cebra(g, c.x, c.y, c.a, 4, 78));
+  /* paso subterráneo: rampa que sale del túnel */ if (v(...uno(za, 700, 300), 500)) { linea(g, za([[722,292],[650,296]]), '#5d676c', 88); [-1, 1].forEach(l => { const q = za([[724,292 + l * 12],[l > 0 ? 692 : 650,293.5 + l * 12]]); linea(g, q, '#8d8272', 12); linea(g, q, '#d6ccb8', 6); }); const p = uno(za, 722, 292), gr = g.createLinearGradient(p[0] - 220, 0, p[0], 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = gr; g.fillRect(p[0] - 220, p[1] - 42, 220, 84); }
+  if (v(...MONUMENTO, 700)) { muro(g, za([[627,476],[626,590]]), 26); muro(g, za([[600,692],[624,680],[625,706]]), 24); /* cuevas */ za([[566,560],[552,590],[640,618],[652,650]]).forEach(p => { elipse(g, p[0], p[1], 34, 26, '#8a6540'); elipse(g, p[0], p[1] + 3, 26, 19, '#3a2616'); elipse(g, p[0] + 3, p[1] + 7, 16, 11, '#1a100a'); });
+    const [x, y] = MONUMENTO; elipse(g, x + 10, y + 14, 50, 46, 'rgba(50,30,15,.3)'); octo(g, x, y, 50, '#8d7853'); octo(g, x, y, 44, '#d9c59a'); octo(g, x, y, 30, '#a8916a'); octo(g, x, y, 25, '#e9dcc0'); persona(g, x, y, .4, { skin: '#6d7f63', hair: '#4d5a3c', shirt: '#6f7f56', hat: '#5b6a48', ala: 1 }, 0, 1.05); linea(g, [[x + 10, y - 24], [x + 46, y + 4]], '#4d5a3c', 4); }
+  if (c1(CASTILLO_REY)) castilloRey(g);
+  if (v(...uno(zd, 480, 560), 400)) { enSitio(g, ...uno(zd, 446, 538), -.2, .74, () => { g.translate(620, -1198); g.scale(-1, 1); ermita(g); }); const p = uno(zd, 447, 548); caja(g, p[0] - 7, p[1] - 14, 12, 30, '#5b4a30', 2); caja(g, p[0] - 5, p[1] - 11, 8, 24, '#e0a82a', 1); }
+  if (v(...uno(zd, 366, 372), 200)) enSitio(g, ...uno(zd, 372, 362), 0, .62, () => quiosco(g)); { const p = uno(zd, 446, 470); if (v(...p, 100)) { octo(g, p[0] + 8, p[1] + 11, 58, 'rgba(50,40,30,.3)'); octo(g, p[0], p[1], 58, '#245244'); octo(g, p[0], p[1], 52, '#7ab8a1'); octo(g, p[0], p[1], 13, '#e0a82a'); } }
+  PORTALES.forEach((o, i) => { if (!v(...o.p, 160)) return; const l = o.l; enSitio(g, o.p[0], o.p[1], o.a, 1, () => { const h = o.L / 2, X = w => l > 0 ? -w : 0; if (o.t < .55) for (let u = -h + 10; u < h - 30; u += 58) for (let k = 0; k < 44; k += 9) caja(g, X(15), u + k, 15, 9, (k / 9) % 2 ? '#fffaf0' : VIVO[(i * 3) % 8], 1); else { caja(g, X(5), -13, 5, 26, '#7a4a25'); caja(g, X(4), -h + 12, 4, 18, '#8fb6bf'); caja(g, X(4), h - 32, 4, 18, '#8fb6bf'); } }); });
+  ARBOLES.forEach(([x, y]) => { if (v(x, y, 60)) { elipse(g, x, y, 22, 22, '#8a6b48'); elipse(g, x, y, 11, 11, '#5b3a1e'); } });
+  if (v(...POETA, 60)) estatua(g, ...POETA, 1);
+}
+
+/* ===== Cámara y losetas ===== */
+const cv = $('mapa'), ctx = cv.getContext('2d'), LOS = 512;
+let vw = 0, vh = 0, K = 1, dpr = 1, losetas = new Map(), camX = 0, camY = 0;
+function medir() {
+  vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  const z = clamp(Math.sqrt(vw * vh) / 850, .72, 1.6), k = Math.round(LOS * z * dpr) / LOS;
+  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+  if (k !== K || !losetas.size) { K = k; losetas.clear(); }
+}
+function loseta(i, k) {
+  const id = i + ',' + k; let c = losetas.get(id);
+  if (c) { losetas.delete(id); losetas.set(id, c); return c; }
+  c = document.createElement('canvas'); c.width = c.height = Math.round(LOS * K);
+  const g = c.getContext('2d'); g.setTransform(K, 0, 0, K, -i * LOS * K, -k * LOS * K); capaFija(g, i * LOS, k * LOS, (i + 1) * LOS, (k + 1) * LOS);
+  losetas.set(id, c); if (losetas.size > 26) losetas.delete(losetas.keys().next().value);
+  return c;
+}
+
+
+
+/* ===== Vida ===== */
+const E = { maestros: [], palomas: [], paseantes: [], hojas: [], tropa: [], gaviotas: [] };
+(() => { const r = azar(29), el = a => a[r() * a.length | 0]; CALLES.forEach((c, n) => { if (c.t === 'cruce' || c.t === 'patio' || n === 6) return; const k = Math.max(1, Math.round(c.v.L / ({ calle: 420, paseo: 260, sendero: 620, escalera: 330 }[c.t]))); for (let i = 0; i < k; i++) E.paseantes.push({ v: c.v, a: 24, b: c.v.L - 24, s: 24 + (c.v.L - 48) * (i + r()) / k, dir: r() < .5 ? 1 : -1, d: (r() - .5) * c.hw * .9, vel: 28 + r() * 28, f: r() * 9, k: r() < .2 ? .72 : .9, bolsa: r() < .25 ? el(VIVO) : null, globo: 0, look: { skin: el(PIEL), hair: el(PELO), shirt: el(VIVO), melena: r() < .45, hat: r() < .25 ? el(['#f1dc9b', '#fffaf0', '#1a6fd0']) : null, visor: 1 } }); });
+  const Z = [uno(zd,730,430), uno(zd,430,535), uno(zc,975,750), uno(za,590,520)]; for (let i = 0; i < 30; i++) { const c = Z[i % 4]; E.palomas.push({ x: c[0] + (r() - .5) * 200, y: c[1] + (r() - .5) * 160, a: r() * TAU, f: r() * 9, vuelo: 0 }); } E.palomas = E.palomas.filter(o => libre(o.x, o.y));
+  for (let i = 0; i < 16; i++) E.hojas.push({ i, f: r() * 9, a: ARBOLES[i % ARBOLES.length] });
+  for (let i = 0; i < 9; i++) E.gaviotas.push({ x: uno(zd, 900, 0)[0] + r() * 500, y: uno(zd, 0, 120 + i * 60)[1], R: 120 + r() * 160, f: r() * 9, v: .2 + r() * .2 });
+})();
+const carril = (l, n, c, buses) => { const T = []; let t = 0; for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); T.push([l[i - 1], l[i], t, d]); t += d; } const r = azar(c); return { T, t, v: Array.from({ length: n }, (_, i) => ({ p: i * t / n + r() * 120, bus: buses && i % 2 === 0, c: ['#e2452c','#ffffff','#1a6fd0','#8c98a0','#26363c','#24a36b'][(i * 5 + c) % 6], n: [1, 12, 25, 17, 2, 33, 7, 21][(i + c) % 8], g: i % 4 === 2 ? 1 : 0, u: 0 })) }; };
+const enVia = (c, p) => { p = (p % c.t + c.t) % c.t; const s = c.T.find(q => p <= q[2] + q[3]) || c.T[c.T.length - 1], k = (p - s[2]) / s[3]; return [mix(s[0][0], s[1][0], k), mix(s[0][1], s[1][1], k), Math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0])]; };
+
+const CARRILES = [carril(VIAS.rc, 8, 42, 1), carril(VIAS.rt, 6, 51, 0), carril(VIAS.pm, 9, 40, 1), carril(VIAS.dg, 7, 53, 0), carril(za([[812,284],[650,291],[594,303],[554,362],[534,452],[468,548],[250,656],[-150,836]]), 4, 54, 0), carril(VIAS.gc.map(p => [p[0] + 60, p[1] - 24]), 8, 55, 0), carril([...VIAS.gc].reverse().map(p => [p[0] - 60, p[1] + 24]), 8, 56, 0)];
+CARRILES.forEach((c, n) => { c.pasos = CRUCES.filter(q => q.via === n).map(q => ({ ...q, p: q.p - 98 })); });
+function trafico(dt) {
+  CARRILES.forEach(c => { const alto = c.pasos.filter(q => (J && Math.hypot(J.x - q.x, J.y - q.y) < 124) || E.paseantes.some(p => p.x && Math.hypot(p.x - q.x, p.y - q.y) < 80));
+    c.v.forEach(o => { const m = o.bus ? 128 : 52, fr = o.p + m; let max = 190; alto.forEach(q => { const d = q.p - fr; if (d > -14) max = Math.min(max, Math.max(0, d * 1.7)); }); c.v.forEach(q => { if (q === o) return; let d = q.p - (q.bus ? 128 : 52) - fr; if (d < -c.t / 2) d += c.t; if (d > -40) max = Math.min(max, Math.max(0, (d - 26) * 1.6)); });
+      if (J) { const [x, y, a] = enVia(c, o.p), dx = (J.x - x) * Math.cos(a) + (J.y - y) * Math.sin(a), dy = Math.abs(-(J.x - x) * Math.sin(a) + (J.y - y) * Math.cos(a)); if (dy < 48 && dx > 0 && dx < m + 150) max = Math.min(max, Math.max(0, (dx - m - 34) * 1.6)); }
+      o.u += clamp(max - o.u, -460 * dt, 130 * dt); if (max < .5) o.u = 0; o.p = (o.p + o.u * dt) % c.t; }); });
+}
+
+/* compañía de milicianos: sigue el rastro del alumno en fila */
+let rastro = []; const tropaN = () => J ? J.tropa : 0;
+function moverTropa(dt) {
+  if (!J) return; const u = rastro[rastro.length - 1]; if (!u || Math.hypot(u[0] - J.x, u[1] - J.y) > 14) { rastro.push([J.x, J.y]); if (rastro.length > 170) rastro.shift(); }
+  const n = tropaN(); while (E.tropa.length < n) { const m = E.maestros[Math.max(0, Math.min(9, J.cur - 1))] || J; E.tropa.push({ x: m.x, y: m.y, a: 0, p: 0 }); } E.tropa.length = Math.min(E.tropa.length, n);
+  E.tropa.forEach((o, i) => { const fin = modo === 'desfile' || modo === 'fin', q = i * TAU / Math.max(6, n) - 1.2, b = fin ? [J.x + Math.cos(q) * 84, J.y + Math.sin(q) * 76] : rastro[Math.max(0, rastro.length - 1 - (i + 1) * 4)], L = Math.hypot(b[0] - o.x, b[1] - o.y); if (L < (fin ? 5 : 20)) { if (fin) o.a += Math.atan2(Math.sin(Math.atan2(J.y - o.y, J.x - o.x) - o.a), Math.cos(Math.atan2(J.y - o.y, J.x - o.x) - o.a)) * dt * 6; o.q = 0; return; } const v = Math.min(L, (180 + L * 1.6) * dt), a = Math.atan2(b[1] - o.y, b[0] - o.x); o.x += Math.cos(a) * v; o.y += Math.sin(a) * v; o.p += v * .105; o.q = 1; o.a += Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a)) * Math.min(1, dt * 12); });
+}
+function vida(dt, t) {
+  trafico(dt); moverTropa(dt);
+  E.paseantes.forEach(p => { p.s += p.vel * p.dir * dt; if (p.s > p.b) { p.s = p.b; p.dir = -1; } if (p.s < p.a) { p.s = p.a; p.dir = 1; } let d = p.d; const q = en(p.v, p.s, d); let e = 0; const c = CUBOS.get(Math.floor(q[0] / CUB) + ',' + Math.floor(q[1] / CUB)); if (c) c.forEach(o => { const L = Math.hypot(q[0] - o[0], q[1] - o[1]); if (L < o[2] + 40) e = Math.max(e, 1 - L / (o[2] + 40)); }); p.e = mix(p.e || 0, e ? 1 : 0, Math.min(1, dt * 3)); d = mix(d, 0, p.e); const z = en(p.v, p.s, d); p.x = z[0]; p.y = z[1]; p.ang = rumbo(p.v, p.s) + (p.dir < 0 ? Math.PI : 0); });
+  E.palomas.forEach(o => { if (o.vuelo > 0) { o.vuelo -= dt * .7; const q = 1 - Math.max(0, o.vuelo); o.x = mix(o.x0, o.x1, q); o.y = mix(o.y0, o.y1, q); if (o.vuelo <= 0) o.vuelo = 0; return; }
+    if (J && Math.hypot(J.x - o.x, J.y - o.y) < 82) { const a = Math.atan2(o.y - J.y, o.x - J.x) + (Math.random() - .5) * 1.4; let b = null; for (let i = 0; i < 16 && !b; i++) { const w = a + i * .4 * (i % 2 ? 1 : -1), R = 150 + Math.random() * 170, q = [o.x + Math.cos(w) * R, o.y + Math.sin(w) * R]; if (libre(...q)) b = q; } if (!b) b = [o.x, o.y]; Object.assign(o, { vuelo: 1, x0: o.x, y0: o.y, x1: b[0], y1: b[1], a: Math.atan2(b[1] - o.y, b[0] - o.x) }); }
+    else if (Math.sin(t * .8 + o.f) > .75) { const nx = o.x + Math.cos(o.a) * 16 * dt, ny = o.y + Math.sin(o.a) * 16 * dt; if (libre(nx, ny)) { o.x = nx; o.y = ny; } else o.a += 2; } else if (Math.random() < dt * .25) o.a += (Math.random() - .5) * 2; });
+}
+
+
+/* ===== Escenas ilustradas de los miradores y del interior de Mata ===== */
+function galeon(g, x, y, k, t, i) {
+  enSitio(g, x, y + Math.sin(t * 1.3 + i) * 2 * k, Math.sin(t * .9 + i) * .025, k, () => { g.scale(-1, 1); /* proa a la izquierda, hacia donde navegan */ g.fillStyle = '#4a2c1a'; g.beginPath(); g.moveTo(-46, -14); g.lineTo(-44, 6); g.quadraticCurveTo(0, 18, 44, 4); g.lineTo(56, -10); g.lineTo(30, -5); g.lineTo(-24, -5); g.lineTo(-28, -18); g.closePath(); g.fill(); linea(g, [[-42, -4], [46, -3]], '#d9973c', 2.4); for (let q = -3; q < 4; q++) caja(g, q * 11 - 2, 1, 5, 4, '#1a100a');
+    [[-26, 46, 15], [2, 62, 20], [28, 48, 15]].forEach(([m, h, w]) => { linea(g, [[m, -5], [m, -h - 6]], '#3a2412', 2.6); [[.42, 1], [.86, .72]].forEach(([f, s]) => { g.fillStyle = '#f6edd8'; g.beginPath(); g.moveTo(m - w * s, -h * f - 12 * s); g.lineTo(m + w * s, -h * f - 12 * s); g.quadraticCurveTo(m + w * s + 7, -h * f + 2, m + w * s, -h * f + 13 * s); g.lineTo(m - w * s, -h * f + 13 * s); g.quadraticCurveTo(m - w * s + 6, -h * f, m - w * s, -h * f - 12 * s); g.fill(); }); const z = Math.sin(t * 5 + m) * 1.6; [['#f28a1c', 0], ['#fff', 3], ['#2456a8', 6]].forEach(([c, d]) => { g.fillStyle = c; g.beginPath(); g.moveTo(m, -h - 14 + d); g.lineTo(m + 14, -h - 14 + d + z); g.lineTo(m + 14, -h - 11 + d + z); g.lineTo(m, -h - 11 + d); g.fill(); }); }); linea(g, [[50, -9], [72, -24]], '#3a2412', 2.4); elipse(g, 0, 14, 52, 3.4, 'rgba(255,255,255,.35)'); });
+}
+const cielo = (g, w, h, c) => { const q = g.createLinearGradient(0, 0, 0, h); c.forEach((x, i) => q.addColorStop(i / (c.length - 1), x)); g.fillStyle = q; g.fillRect(0, 0, w, h); };
+function nube(g, x, y, k) { g.globalAlpha = .75; [[0, 0, 40, 13], [-28, 6, 26, 9], [30, 5, 30, 10], [6, -10, 24, 12]].forEach(e => elipse(g, x + e[0] * k, y + e[1] * k, e[2] * k, e[3] * k, '#fff')); g.globalAlpha = 1; }
+/* La Isleta con sus tres montañas y el istmo */
+function isleta(g, x, y, k) { [[0, 118, 60, '#8a5f48'], [104, 150, 82, '#a06a4c'], [214, 118, 66, '#7d5644']].forEach(([m, w, h, c], i) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + (m - w * .75) * k, y); g.quadraticCurveTo(x + (m - w * .28) * k, y - h * .62 * k, x + (m - 12) * k, y - h * k); g.quadraticCurveTo(x + m * k, y - (h - 5) * k, x + (m + 13) * k, y - (h - 1) * k); g.quadraticCurveTo(x + (m + w * .32) * k, y - h * .55 * k, x + (m + w * .78) * k, y); g.fill(); g.fillStyle = 'rgba(255,220,180,.18)'; g.beginPath(); g.moveTo(x + (m - 10) * k, y - h * k); g.quadraticCurveTo(x + (m - w * .2) * k, y - h * .5 * k, x + (m - w * .55) * k, y); g.lineTo(x + (m - 8) * k, y); g.fill(); }); g.fillStyle = '#6b4a3a'; g.beginPath(); g.moveTo(x - 110 * k, y + 2); g.quadraticCurveTo(x + 100 * k, y - 16 * k, x + 320 * k, y + 2); g.fill(); }
+const olas = (g, w, y, h, t) => { cielo2(g, w, y, h); for (let i = 0; i < 9; i++) { const q = i / 9, yy = y + h * q * q + 5; g.strokeStyle = 'rgba(255,255,255,' + (.16 + q * .3) + ')'; g.lineWidth = 1 + q * 2.6; g.beginPath(); for (let x = -20; x < w + 20; x += 12) g.lineTo(x, yy + Math.sin(x * (.05 - q * .03) + t * (1 + q) + i * 2) * (1 + q * 4)); g.stroke(); } };
+const cielo2 = (g, w, y, h) => { const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#5fb0c8'); q.addColorStop(1, '#0a5f80'); g.fillStyle = q; g.fillRect(0, y, w, h); };
+function escenaMar(g, w, h, t, hoy) {
+  const H = h * .46; cielo(g, w, H + 4, hoy ? ['#6fb7e0', '#cfeaf2'] : ['#54749c', '#f2b98a', '#ffe0b0']); if (!hoy) { elipse(g, w * .8, H - 12, 24, 24, '#fff3cf'); elipse(g, w * .8, H - 12, 38, 38, 'rgba(255,240,200,.28)'); } nube(g, (w * .3 + t * 5) % (w + 160) - 80, h * .13, .9); nube(g, (w * .8 + t * 3.4) % (w + 160) - 80, h * .22, .65); olas(g, w, H, h - H, t); const k = Math.min(1, w / 640); isleta(g, 100 * k, H + 2, .82 * k); g.fillStyle = '#d9bd86'; g.beginPath(); g.moveTo(0, H + 2); g.lineTo(0, h * .72); g.quadraticCurveTo(w * .16, h * .6, 26 * k, H + 2); g.fill();
+  if (hoy) { for (let i = 0; i < 17; i++) { const bh = 12 + (i * 37 % 26); caja(g, 2 + i * 17 * k, H + 4 - bh * k, 13 * k, bh * k, ['#fff', '#f2c9a5', '#d9e6e8', '#f7dfa0'][i % 4]); } [330, 372, 414].forEach(x => { linea(g, [[x * k, H + 2], [x * k, H - 34 * k]], '#e2452c', 3 * k); linea(g, [[(x - 14) * k, H - 32 * k], [(x + 30) * k, H - 38 * k]], '#e2452c', 3 * k); }); const x = (t * 9) % (w + 200) - 100; caja(g, x, H + 28, 110 * k, 14 * k, '#26363c', 3); for (let i = 0; i < 6; i++) caja(g, x + (8 + i * 14) * k, H + 28 - 13 * k, 12 * k, 13 * k, VIVO[i % 8]); }
+  else for (let i = 0; i < 16; i++) { const f = i / 16, lx = w * (.4 + ((i * .377) % .62)) + Math.max(0, 1 - t / 9) * w * .5 - t * (1.2 + f), ly = H + 8 + f * f * h * .34; galeon(g, lx, ly, (.24 + f * .74) * Math.max(.7, k), t, i); }
+  /* barandilla */ caja(g, 0, h - 16, w, 16, '#b9ae9c'); linea(g, [[0, h - 46], [w, h - 46]], '#2c5d4c', 5); linea(g, [[0, h - 30], [w, h - 30]], '#2c5d4c', 3); for (let x = 8; x < w; x += 34) linea(g, [[x, h - 48], [x, h - 14]], '#2c5d4c', 4);
+}
+function escenaMata(g, w, h, t) {
+  cielo(g, w, h, ['#2f2418', '#6b5232']); const c = w / 2; for (let i = 0; i < 11; i++) for (let j = 0; j < 16; j++) caja(g, j * w / 14 - (i % 2) * w / 28, i * h / 14, w / 14 - 3, h / 14 - 3, ['#8a7048', '#96794f', '#7d6540'][(i * 7 + j * 3) % 3], 3);
+  [w * .16, w * .84].forEach(x => { g.fillStyle = '#1f160d'; g.beginPath(); g.moveTo(x - 34, h * .62); g.lineTo(x - 34, h * .36); g.arc(x, h * .36, 34, Math.PI, 0); g.lineTo(x + 34, h * .62); g.fill(); const q = .75 + Math.sin(t * 7 + x) * .12; elipse(g, x, h * .3, 60, 60, 'rgba(255,190,90,' + .12 * q + ')'); }); caja(g, 0, h * .6, w, h * .4, '#a58a5c'); for (let i = 0; i < 40; i++) caja(g, (i * 97) % w, h * .62 + (i * 53) % (h * .36), 26, 9, 'rgba(60,40,20,.14)', 3);
+  /* cubelo: arranque de la torre redonda */ elipse(g, c + 8, h * .81, w * .27, h * .13, 'rgba(30,20,10,.4)'); g.fillStyle = '#6f5a3a'; g.beginPath(); g.ellipse(c, h * .76, w * .25, h * .11, 0, 0, Math.PI); g.lineTo(c - w * .25, h * .56); g.lineTo(c + w * .25, h * .56); g.fill(); for (let j = 0; j < 4; j++) for (let i = -7; i <= 7; i++) { const a = i / 8 * Math.PI / 2 + (j % 2) * .1; if (Math.abs(a) > 1.5) continue; const x = c + Math.sin(a) * w * .25, y = h * (.575 + j * .052) + Math.cos(a) * h * .1; caja(g, x - 13 * Math.cos(a), y - 7, Math.max(3, 25 * Math.cos(a)), 14, ['#c9b083', '#b89c6c', '#d6c095'][(i + j + 9) % 3], 3); } elipse(g, c, h * .565, w * .25, h * .1, '#d6c095'); elipse(g, c, h * .565, w * .19, h * .073, '#3a2b18'); elipse(g, c, h * .575, w * .17, h * .06, '#57432a');
+  enSitio(g, w * .13, h * .84, 0, Math.min(1, w / 620), () => { caja(g, -34, -4, 64, 16, '#5b3a1e', 3); [-20, 18].forEach(x => { elipse(g, x, 12, 14, 14, '#3a2412'); elipse(g, x, 12, 9, 9, '#8a5a2b'); }); caja(g, -30, -24, 92, 19, '#26363c', 9); elipse(g, 62, -14.5, 7, 11, '#3d4d54'); elipse(g, 63, -14.5, 4, 6.5, '#0a0f11'); }); [0, 1, 2].forEach(i => { elipse(g, w * .86 + i * 17 - 14, h * .89, 10, 10, '#26363c'); }); elipse(g, w * .87, h * .85, 10, 10, '#34454c');
+}
+function escenaCiudad(g, w, h, t, hoy) {
+  const H = h * .34, k = Math.min(1, w / 640); cielo(g, w, H + 4, hoy ? ['#5aa9dc', '#cfeaf2'] : ['#6d8fb0', '#f4d3a4']); nube(g, (w * .5 + t * 4) % (w + 160) - 80, h * .1, .8); olas(g, w, H, h * .3, t); isleta(g, 130 * k, H + 2, .62 * k); g.fillStyle = '#d9bd86'; g.beginPath(); g.moveTo(0, H + 2); g.lineTo(150 * k, H + 2); g.quadraticCurveTo(w * .42, H + h * .12, w * .74, h * .56); g.lineTo(w * .98, h); g.lineTo(0, h); g.fill();
+  if (hoy) { const r = azar(5); for (let f = 0; f < 11; f++) { const q = f / 10, y = H + 8 + q * q * h * .5, s = 7 + q * 26, fin = w * (.24 + q * .66); for (let x = -10 + r() * 10; x < fin; x += s + 1) { const bh = s * (.7 + r() * 1.3) * (r() < .05 && f < 7 ? 2.3 : 1); caja(g, x, y - bh, s, bh + 9, ['#fff', '#f2c9a5', '#d9e6e8', '#f7dfa0', '#eec3b5', '#e9b08a'][r() * 6 | 0]); if (s > 14) for (let z = 0; z < 2; z++) caja(g, x + s * (.2 + z * .4), y - bh * .72, s * .18, s * .22, 'rgba(50,90,110,.45)'); else r(); } } }
+  else { const r = azar(8); for (let i = 0; i < 34; i++) elipse(g, r() * w * .6, H + 24 + r() * h * .24, 7 + r() * 7, 4 + r() * 3, r() < .5 ? '#6f8a4a' : '#8aa05a'); [...Array(9)].forEach((_, i) => galeon(g, w * (.44 + (i * .29) % .56) + Math.sin(t * .1 + i) * 5, H + 10 + (i % 4) * 9, (.22 + (i % 4) * .08) * Math.max(.8, k), t, i)); g.fillStyle = '#8d7853'; g.beginPath(); g.moveTo(0, h * .585); g.lineTo(w * .74, h * .545); g.lineTo(w * .74, h * .575); g.lineTo(0, h * .625); g.fill(); for (let x = 0; x < w * .74; x += 13) caja(g, x, h * .585 - x / (w * .74) * h * .04 - 5, 7, 7, '#a8916a'); caja(g, w * .725, h * .5, 26 * k, 40 * k, '#a8916a', 2); for (let f = 0; f < 5; f++) for (let x = r() * 20; x < w * (.78 + f * .03); x += 24 + r() * 12) { const y = h * (.67 + f * .055); caja(g, x, y - 15, 21, 16, '#fbf6ea'); g.fillStyle = '#c9623f'; g.beginPath(); g.moveTo(x - 2, y - 14); g.lineTo(x + 10, y - 24); g.lineTo(x + 23, y - 14); g.fill(); } }
+  /* catedral */ enSitio(g, w * .83, h * .7, 0, Math.max(.72, k), () => { [-24, 24].forEach(x => { caja(g, x - 9, -62, 18, 66, '#9c8d76'); caja(g, x - 6, -54, 12, 14, '#5b4a30', 5); g.fillStyle = '#b7a88f'; g.beginPath(); g.arc(x, -62, 9, Math.PI, 0); g.fill(); }); caja(g, -16, -34, 32, 38, '#b7a88f'); elipse(g, 0, -20, 7, 7, '#5b4a30'); });
+  /* murete y cañón del Castillo del Rey */ g.fillStyle = '#a8916a'; g.beginPath(); g.moveTo(0, h * .92); g.lineTo(w, h * .9); g.lineTo(w, h); g.lineTo(0, h); g.fill(); for (let x = 6; x < w; x += 64) caja(g, x, h * .9 - 22, 38, 30, '#8d7853', 3); for (let x = 9; x < w; x += 64) caja(g, x, h * .9 - 20, 32, 22, '#c9b28a', 2);
+}
+const ESCENAS = { 0: [escenaMar, 1], 3: [escenaMata, 0], 5: [escenaCiudad, 1] };
+
+/* ===== Partida: diez paradas en orden ===== */
+const PARADAS = [
+  ['Explanada de la estación', 'Mira hacia el mar y hacia las tres montañas de La Isleta. Por ahí apareció, a finales de junio de 1599, la armada de Pieter van der Does, con más de setenta barcos.'],
+  ['Ermita de San Telmo', 'Busca la placa que recuerda el ataque. La primera ermita fue destruida en 1599 y tiempo después se volvió a levantar.'],
+  ['Barandal sobre el túnel', 'Por la actual calle Bravo Murillo corría la muralla norte de la ciudad. Las tropas de Van der Does la atacaron durante dos días.'],
+  ['Castillo de Mata', 'Entramos. Al final de la muralla se alzaba una torre redonda, el cubelo. Sus restos se encontraron en 2002 y se ven dentro del castillo.'],
+  ['Monumento a Alonso Alvarado', 'Estamos en el parque de las Cuevas del Provecho. El monumento recuerda al gobernador Alonso Alvarado, que participó en la defensa de la ciudad.'],
+  ['Castillo del Rey', 'También se llama castillo de San Francisco. Se construyó después del ataque de 1599. Desde aquí se domina toda la ciudad, con La Isleta al fondo.'],
+  ['Hospital Militar', 'Rodeamos el Hospital Militar, en la meseta del risco. Aquí termina la subida y empieza la bajada hacia San Nicolás.'],
+  ['Risco de San Nicolás', 'Bajamos por callejuelas y escaleras, entre casas de colores. Fíjate en cuánto baja la ladera hasta la ciudad.'],
+  ['Iglesia de San Nicolás', 'La iglesia lleva el mismo nombre que el risco. Ya casi hemos vuelto a la ciudad baja.'],
+  ['Plaza de Cairasco', 'Final del recorrido. En este lugar tuvo su casa el poeta Bartolomé Cairasco de Figueroa, que vivió aquellos días de 1599.']];
+let J = null, modo = 'inicio', tiempo = 0, ang = 0, paso = 0, anda = 0, evitar = -1, chispas = [], tFin = 0, abierta = -1, hoy = 0, tEsc = 0;
+const teclas = new Set(); let dedo = null, ruta = [];
+const guardar = () => { if (J) escribir(CLAVE, J); }, puntos = () => J.res.reduce((s, r) => s + r.p, 0), coma = n => String(Math.round(n * 10) / 10).replace('.', ',');
+const baraja = l => { for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; } return l; };
+function objetivoCam() { const mx = vw * dpr / K / 2, my = vh * dpr / K / 2, lim = (v, a, b, m) => b - a < 2 * m ? (a + b) / 2 : clamp(v, a + m, b - m); return [lim(J.x, MUNDO[0], MUNDO[2], mx), lim(J.y - 20, MUNDO[1], MUNDO[3], my)]; }
+
+E.maestros = PUESTOS.map(([x, y], i) => ({ x, y, look: { skin: PIEL[i % 4], hair: PELO[(i * 5 + 1) % 6], shirt: ['#8a5a2b', '#6f7f56', '#7a3b2e', '#4b5f7a'][i % 4], hat: '#c9a05c', ala: 1, melena: i % 3 === 2 } }));
+function arrancar(j) {
+  J = j; if (!libre(J.x, J.y)) [J.x, J.y] = INICIO; modo = 'juego'; ruta = []; dedo = null; evitar = -1; teclas.clear(); chispas = []; rastro = []; E.tropa = Array.from({ length: J.tropa }, () => ({ x: J.x, y: J.y, a: 0, p: 0 })); const c = objetivoCam(); camX = c[0]; camY = c[1];
+  ['inicio', 'fin', 'menu', 'reto', 'escena'].forEach(i => { $(i).hidden = true; }); $('hud').hidden = false; marcador(); guardar(); cv.focus({ preventScroll: true });
+}
+function nueva() {
+  const n = +document.querySelector('[name=cuantos]:checked').value, m = n / 10;
+  /* en cada parada, preguntas al azar de su bloque; y en cada pregunta, las respuestas barajadas */
+  const qs = PREG.map((b, i) => baraja([0, 1, 2, 3, 4]).slice(0, m).sort((x, y) => m === 5 ? x - y : 0).map(q => [i, q, baraja([0, 1, 2, 3])]));
+  arrancar({ v: 1, nombre: $('nombre').value.trim(), pj: +document.querySelector('[name=pj]:checked').value, n, qs, cur: 0, k: 0, fallo: -1, res: [], tropa: 0, x: INICIO[0], y: INICIO[1] }); ang = -Math.PI / 2;
+  avisar('Acércate al miliciano número 1. Usa las flechas o toca el mapa.', 6);
+}
+let tAviso = 0;
+function avisar(txt, seg = 3.5) { $('aviso').textContent = txt; $('aviso').classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').classList.remove('on'), seg * 1000); }
+function marcador() { $('h-prog').textContent = J.cur + ' de 10'; $('h-ok').textContent = coma(puntos()) + ' / ' + J.n; }
+/* ----- Parada: primero el lugar, luego las preguntas ----- */
+function llegar(i) {
+  modo = 'escena'; ruta = []; dedo = null; teclas.clear(); $('aviso').classList.remove('on'); guardar(); const [n, t] = PARADAS[i], e = ESCENAS[i]; abierta = i; hoy = 0; tEsc = 0;
+  $('e-num').textContent = 'Parada ' + (i + 1) + ' de 10'; $('e-tit').textContent = n; $('e-txt').textContent = t; $('e-cv').hidden = !e; $('e-epoca').hidden = !(e && e[1]); $('e-epoca').textContent = 'Ver cómo es hoy'; $('escena').hidden = false; $('escena').scrollTop = 0; $('e-ir').textContent = J.n === 10 ? 'Ir a la pregunta' : 'Ir a las preguntas'; $('e-ir').focus({ preventScroll: true }); tono([392, 523, 659]);
+}
+function abrirReto() {
+  modo = 'reto'; $('escena').hidden = true; $('reto').hidden = false; $('reto').scrollTop = 0; cara($('r-cara'), E.maestros[J.cur].look, 0); pintarPregunta();
+}
+function pintarPregunta() {
+  const [b, q, ord] = J.qs[J.cur][J.k], [txt, op] = PREG[b][1][q], m = J.qs[J.cur].length; $('r-quien').textContent = PARADAS[J.cur][0] + (m > 1 ? ' · ' + (J.k + 1) + ' de ' + m : ''); $('r-tit').textContent = PREG[b][0]; $('r-txt').textContent = txt;
+  $('r-op').replaceChildren(...ord.map((o, i) => { const el = document.createElement('button'), l = document.createElement('b'), s = document.createElement('span'); el.type = 'button'; el.className = 'resp'; l.textContent = 'ABCD'[i]; s.textContent = op[o]; el.append(l, s); if (J.fallo === o) { el.disabled = true; el.classList.add('no'); } el.addEventListener('click', () => responder(o, el)); return el; }));
+  $('r-fb').textContent = J.fallo >= 0 ? 'Esa no es. Te queda un intento, que vale medio punto.' : ''; $('r-fb').className = ''; $('r-sig').hidden = true; $('r-luego').hidden = false; $('reto').scrollTop = 0; $('r-tit').focus({ preventScroll: true });
+}
+function cara(c, L, ella) {
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 152, 152); g.scale(1.52, 1.52); g.fillStyle = '#8fe3d6'; g.fillRect(0, 0, 100, 100); elipse(g, 50, 104, 36, 28, L.shirt); if (ella) elipse(g, 50, 56, 32, 34, L.hair); g.fillStyle = L.skin; g.fillRect(42, 66, 16, 16);
+  elipse(g, 50, 50, 23, 26, L.skin); elipse(g, 27, 52, 4, 6, L.skin); elipse(g, 73, 52, 4, 6, L.skin); g.fillStyle = L.hair; g.beginPath(); g.ellipse(50, 40, 25, 21, 0, Math.PI, TAU); g.quadraticCurveTo(60, 32, 48, 34); g.quadraticCurveTo(34, 34, 25, 44); g.fill();
+  if (L.hat) { elipse(g, 50, 32, 40, 8, L.hat); g.fillStyle = '#fbeab4'; g.beginPath(); g.ellipse(50, 31, 23, 20, 0, Math.PI, TAU); g.fill(); g.fillStyle = '#8a5a2b'; g.fillRect(27, 26, 46, 5); }
+  elipse(g, 41, 51, 2.8, 3.4, '#17252b'); elipse(g, 59, 51, 2.8, 3.4, '#17252b'); g.strokeStyle = '#17252b'; g.lineWidth = 1.8; [41, 59].forEach(x => { g.beginPath(); g.arc(x, 51, 8, 0, TAU); g.stroke(); }); linea(g, [[49, 50], [51, 50]], '#17252b', 1.8); elipse(g, 50, 59, 3, 2.2, 'rgba(120,50,20,.35)'); g.strokeStyle = '#8c2f1e'; g.lineWidth = 2.6; g.beginPath(); g.arc(50, 61, 8.5, .35, Math.PI - .35); g.stroke();
+}
+
+
+function responder(o, el) {
+  if (modo !== 'reto' || !$('r-sig').hidden) return; const [b, q, ord] = J.qs[J.cur][J.k], ok = o === 0, fb = $('r-fb');
+  if (!ok && J.fallo < 0) { J.fallo = o; el.disabled = true; el.classList.add('no'); fb.className = ''; fb.textContent = 'Esa no es. Te queda un intento, que vale medio punto.'; tono([220, 196]); guardar(); return; }
+  const p = ok ? (J.fallo < 0 ? 1 : .5) : 0; J.res.push({ b, q, p, e: J.fallo < 0 ? [o] : [J.fallo, o] }); J.fallo = -1; [...$('r-op').children].forEach((x, i) => { x.disabled = true; if (ord[i] === 0) x.classList.add('si'); }); if (!ok) el.classList.add('no');
+  const m = J.qs[J.cur].length; J.k++; if (J.k >= m) { const s = J.res.slice(-m).reduce((a, r) => a + r.p, 0); J.gana = s >= m / 2 ? 1 : 0; J.tropa += J.gana; J.cur++; J.k = 0; }
+  guardar(); marcador(); fb.className = ok ? 'bien' : 'mal'; fb.textContent = ok ? (p === 1 ? '¡Correcto!' : '¡Correcto a la segunda! Medio punto.') : 'No era esa. La respuesta correcta está marcada en verde.'; tono(ok ? [523, 659, 784, 1047] : [262, 220, 175]);
+  if (ok) { const z = PUESTOS[abierta]; for (let i = 0; i < 30; i++) chispas.push({ x: z[0], y: z[1], a: Math.random() * TAU, v: 60 + Math.random() * 190, t: 0, c: VIVO[i % 9] }); }
+  $('r-luego').hidden = true; $('r-sig').hidden = false; $('r-sig').textContent = J.k ? 'Siguiente pregunta' : 'Seguir la ruta'; $('r-sig').focus({ preventScroll: true }); $('r-sig').scrollIntoView({ block: 'nearest' });
+}
+function siguiente() {
+  if (J.k) { pintarPregunta(); return; } $('reto').hidden = true; cv.focus({ preventScroll: true }); if (J.cur > 9) { desfile(); return; } modo = 'juego'; avisar((J.gana ? 'Un miliciano se une a tu compañía. ' : '') + 'Siguiente parada: ' + PARADAS[J.cur][0] + '.', 5);
+}
+function dejar() { $('reto').hidden = $('escena').hidden = true; modo = 'juego'; evitar = J.cur; cv.focus({ preventScroll: true }); }
+function desfile() { modo = 'desfile'; tFin = 0; avisar(J.tropa ? '¡Victoria! Tu compañía llega a la Plaza de Cairasco con ' + (J.tropa === 1 ? '1 miliciano.' : J.tropa + ' milicianos.') : 'Has llegado a la Plaza de Cairasco. Repasa la lectura y vuelve a intentarlo.', 4.4); tono([392, 523, 659, 784, 659, 784, 1047], .18); if (J.tropa) for (let i = 0; i < 100; i++) chispas.push({ x: J.x, y: J.y, a: Math.random() * TAU, v: 90 + Math.random() * 320, t: -Math.random() * 2.2, c: VIVO[i % 9] }); }
+function terminar() {
+  modo = 'fin'; $('hud').hidden = true; const s = puntos(), uno1 = J.res.filter(r => r.p === 1).length; $('f-tit').textContent = (s >= J.n / 2 ? '¡Victoria' : 'Ruta completada') + (J.nombre ? ', ' + J.nombre : '') + (s >= J.n / 2 ? '!' : ''); $('f-nota').textContent = coma(s / J.n * 10); $('f-res').textContent = uno1 + ' de ' + J.n + ' preguntas a la primera y ' + J.res.filter(r => r.p === .5).length + ' a la segunda. La nota es sobre 10.';
+  $('f-lista').replaceChildren(...J.res.map((r, i) => { const [q, op] = PREG[r.b][1][r.q], li = document.createElement('li'), a = document.createElement('div'), t = document.createElement('span'), z = document.createElement('span'); t.textContent = (i + 1) + '. ' + q; z.textContent = r.p === 1 ? 'Bien' : r.p ? 'Medio punto' : 'Para repasar'; a.append(t, z); li.append(a); if (r.p < 1) { if (!r.p) li.className = 'mal'; const p = document.createElement('p'); p.textContent = 'Respuesta correcta: ' + op[0] + '.'; li.append(p); } return li; }));
+  $('fin').hidden = false; $('fin').scrollTop = 0; $('f-otra').focus({ preventScroll: true }); guardar();
+}
+async function copiar() {
+  const txt = 'La Batalla del Batán · ' + (J.nombre || 'Sin nombre') + ' · ' + new Date().toLocaleDateString('es-ES') + '\nNota: ' + $('f-nota').textContent + ' / 10\n' + $('f-res').textContent + '\n' + J.res.map((r, i) => (i + 1) + '. ' + PREG[r.b][1][r.q][0] + ' ' + (r.p === 1 ? 'Bien' : r.p ? 'Medio punto' : 'Mal') + ' (' + r.e.map(e => PREG[r.b][1][r.q][1][e]).join(' / ') + ')').join('\n');
+  let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch { const a = document.createElement('textarea'); a.value = txt; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } a.remove(); }
+  $('f-copia').textContent = ok ? 'Resultados copiados' : 'No se pudo copiar';
+}
+const ev = $('e-cv'), eg = ev.getContext('2d');
+function pintarEscena(dt) { const e = ESCENAS[abierta]; if (!e || modo !== 'escena') return; tEsc += dt; const w = ev.clientWidth, h = ev.clientHeight; if (!w) return; if (ev.width !== Math.round(w * dpr) || ev.height !== Math.round(h * dpr)) { ev.width = Math.round(w * dpr); ev.height = Math.round(h * dpr); } eg.setTransform(dpr, 0, 0, dpr, 0, 0); e[0](eg, w, h, tEsc, hoy); }
+
+/* ===== Movimiento ===== */
+const aMundo = p => [camX + (p[0] - vw / 2) * dpr / K, camY + (p[1] - vh / 2) * dpr / K];
+function mover(dt) {
+  let vx = 0, vy = 0; if (teclas.has('l')) vx--; if (teclas.has('r')) vx++; if (teclas.has('u')) vy--; if (teclas.has('d')) vy++;
+  const X0 = J.x, Y0 = J.y;
+  if (vx || vy) ruta = []; else if (dedo) { const q = aMundo(dedo); if (Math.hypot(q[0] - J.x, q[1] - J.y) > 14) { vx = q[0] - J.x; vy = q[1] - J.y; } }
+  else if (ruta.length) { vx = ruta[0][0] - J.x; vy = ruta[0][1] - J.y; if (Math.hypot(vx, vy) < 7) { ruta.shift(); if (!ruta.length) return; vx = ruta[0][0] - J.x; vy = ruta[0][1] - J.y; } }
+  const L = Math.hypot(vx, vy); if (!L) { anda = Math.max(0, anda - dt * 6); return; } anda = 1; vx /= L; vy /= L; const p = 300 * dt;
+  /* avanza; si algo estorba, prueba a rodearlo girando poco a poco */
+  const lado = Math.sin(paso * .02) > 0 ? 1 : -1, sigue = ruta.length > 0 && !dedo; /* la ruta calculada ya es transitable */ for (const g of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.5, -1.5]) { const a = Math.atan2(vy, vx) + g * lado, nx = J.x + Math.cos(a) * p, ny = J.y + Math.sin(a) * p; if (((sigue && !g) || libre(nx, ny)) && !choca(nx, ny)) { J.x = nx; J.y = ny; break; } }
+  const g = Math.hypot(J.x - X0, J.y - Y0); paso += g * .105; if (g > .1) { const o = Math.atan2(J.y - Y0, J.x - X0); ang += Math.atan2(Math.sin(o - ang), Math.cos(o - ang)) * Math.min(1, dt * 14); }
+  if (evitar >= 0 && Math.hypot(PUESTOS[evitar][0] - J.x, PUESTOS[evitar][1] - J.y) > 100) evitar = -1;
+  const m = proximo(); if (m && evitar !== J.cur && Math.hypot(m[0] - J.x, m[1] - J.y) < 58) { ang = Math.atan2(m[1] - J.y, m[0] - J.x); llegar(J.cur); }
+}
+const choca = (x, y) => CARRILES.some(c => c.v.some(o => { const q = enVia(c, o.p); if (Math.hypot(q[0] - x, q[1] - y) > 180) return false; const f = (a, b) => [Math.abs((a - q[0]) * Math.cos(q[2]) + (b - q[1]) * Math.sin(q[2])), Math.abs((b - q[1]) * Math.cos(q[2]) - (a - q[0]) * Math.sin(q[2]))], n = f(x, y), v = f(J.x, J.y), m = o.bus ? 142 : 66; return n[0] < m && n[1] < 48 && !(v[0] < m && v[1] < 48); }));
+
+/* ===== Fotograma ===== */
+const NOMBRES = CALLES.map((c, n) => { if (!c.n) return null; const s = c.v.L * ({ 3: .3, 10: .3, 11: .52, 8: .72, 15: .35 }[n] || .5), p = en(c.v, s); return [c.n, ...p, rumbo(c.v, s), 20]; }).filter(Boolean).concat([['Calle Bravo Murillo', ...en(CALLES[3].v, CALLES[3].v.L * .78), rumbo(CALLES[3].v, CALLES[3].v.L * .78), 20], ['Avenida Primero de Mayo', ...uno(zc, 500, 436), 1.12, 24], ['Avenida Rafael Cabrera', ...uno(zd, 668, 474), 1.2, 22], ['Paso subterráneo', ...uno(za, 684, 293), -.03, 15]]).map(r => (r[3] = Math.atan2(Math.sin(r[3]), Math.cos(r[3])), Math.cos(r[3]) < 0 && (r[3] += Math.PI), r));
+const FONDO = 'rgba(58,36,18,.85)';
+const rotulo = (g, [txt, x, y, a, px]) => enSitio(g, x, y, a, 1, () => { g.font = '400 ' + px + 'px "Lilita One","Arial Black",Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 6; const L = txt.split('\n'); L.forEach((l, i) => { const q = (i - (L.length - 1) / 2) * px * 1.08; g.strokeStyle = FONDO; g.strokeText(l, 0, q); g.fillStyle = '#fff'; g.fillText(l, 0, q); }); });
+
+const pica = (g, x, y, a) => enSitio(g, x, y, a, 1, () => { linea(g, [[-20, 19], [44, 15]], '#6b4423', 3.4); g.fillStyle = '#dfe6e8'; g.beginPath(); g.moveTo(42, 11); g.lineTo(56, 14.5); g.lineTo(42, 19); g.fill(); });
+function pintar(t) {
+  const px = Math.round(camX * K - cv.width / 2), py = Math.round(camY * K - cv.height / 2), x0 = px / K, y0 = py / K, x1 = x0 + cv.width / K, y1 = y0 + cv.height / K, T = Math.round(LOS * K), g = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0); for (let i = Math.floor(px / T); i * T < px + cv.width; i++) for (let k = Math.floor(py / T); k * T < py + cv.height; k++) g.drawImage(loseta(i, k), i * T - px, k * T - py);
+  g.setTransform(K, 0, 0, K, -px, -py); const ve = (x, y, R = 60) => x > x0 - R && x < x1 + R && y > y0 - R && y < y1 + R;
+  /* mar y, como una aparición, los barcos de 1599 */ if (x1 > uno(zd, 880, 0)[0]) { g.save(); trazaPoli(g, MAR); g.clip(); for (let k = 0; k < 14; k++) { const x = uno(zd, 890 + k * 26, 0)[0] + Math.sin(t * .6 + k) * 10; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.beginPath(); for (let y = y0 - 20; y < y1 + 20; y += 16) g.lineTo(x + (y - uno(zd, 0, 300)[1]) * .36 + Math.sin(y * .03 + t + k) * 6, y); g.stroke(); } g.restore(); [[985,452,.2],[960,330,1.4],[1060,520,2.2],[1040,392,3],[1020,250,4]].forEach(([x, y, f]) => { const p = uno(zd, x, y), q = p[0] - 40 + Math.sin(t * .25 + f) * 30; if (ve(q, p[1], 120)) { g.globalAlpha = .72 + Math.sin(t + f) * .12; barcoCenital(g, q, p[1], 2.7, t + f); g.globalAlpha = 1; } }); }
+  const veh = c => c.v.forEach(o => { const q = enVia(c, o.p); if (ve(q[0], q[1], 150)) o.bus ? guagua(g, q[0], q[1], q[2], o.g, o.n) : coche(g, q[0], q[1], q[2], o.c); }); veh(CARRILES[4]);
+  /* losa y barandal sobre la boca del túnel */ { const p = uno(za, 722, 292); if (ve(...p, 480)) { const q = uno(za, 816, 288); linea(g, [[p[0] + 48, p[1]], [q[0], q[1]]], '#cfc6b4', 104); linea(g, za([[708,243],[748,300],[776,350]]), '#6b757a', 88); caja(g, p[0] - 2, p[1] - 56, 14, 112, '#8d8272', 3); caja(g, p[0] + 1, p[1] - 53, 8, 106, '#e8e0cf', 2); linea(g, [[p[0] + 20, p[1] - 54], [p[0] + 20, p[1] + 54]], '#2c5d4c', 5); for (let k = -50; k <= 50; k += 20) elipse(g, p[0] + 20, p[1] + k, 4.5, 4.5, '#e0a82a'); linea(g, za([[722,306.5],[692,308]]), '#2c5d4c', 5); za([[722,306.5],[712,307],[702,307.5],[692,308]]).forEach(q => elipse(g, q[0], q[1], 5, 5, '#e0a82a')); } }
+  CARRILES.forEach((c, i) => { if (i !== 4) veh(c); });
+  /* guaguas de la estación */ [[766,300],[784,330],[803,360],[818,392],[833,424],[846,456]].forEach(([x, y], i) => { const p = uno(zd, x, y); if (ve(...p, 160)) enSitio(g, p[0], p[1], 0, .8, () => guagua(g, 0, 0, -.35, i % 2, [80, 30, 5, 60, 1, 91][i])); });
+  NOMBRES.forEach(r => { if (ve(r[1], r[2], 220)) { g.globalAlpha = .92; rotulo(g, r); g.globalAlpha = 1; } }); HITOS.forEach(h => { if (ve(...h.p, 180)) rotulo(g, [h.n, ...h.p, 0, h.px]); });
+  E.palomas.forEach(o => { if (!(o.vuelo > 0) && ve(o.x, o.y)) paloma(g, o.x, o.y, o.a, 0, 1, 0); });
+  E.paseantes.forEach(p => { if (!p.x || !ve(p.x, p.y)) return; persona(g, p.x, p.y, p.ang, p.look, p.s * .115 * p.dir, p.k); if (p.bolsa) enSitio(g, p.x, p.y, p.ang, p.k, () => caja(g, -2, 19, 15, 12, p.bolsa, 2)); });
+  if (J) E.maestros.forEach((m, i) => { if (!ve(m.x, m.y, 120)) return; const act = i === J.cur, ok = i < J.cur; if (act) { const q = (t * .8) % 1; g.strokeStyle = 'rgba(255,255,255,' + (1 - q) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(m.x, m.y, 28 + q * 34, 0, TAU); g.stroke(); elipse(g, m.x, m.y, 34, 34, 'rgba(255,210,31,.65)'); } const a = act ? Math.atan2(J.y - m.y, J.x - m.x) : i; pica(g, m.x, m.y, a); persona(g, m.x, m.y, a, m.look, 0, 1.15); const by = m.y - 60 - (act ? Math.abs(Math.sin(t * 3)) * 9 : 0); elipse(g, m.x, by, 20, 20, '#fff'); elipse(g, m.x, by, 17, 17, ok ? '#1c8a5a' : act ? '#ffd21f' : '#9a8c74'); if (ok) linea(g, [[m.x - 7, by], [m.x - 2, by + 6], [m.x + 8, by - 6]], '#fff', 4); else { g.fillStyle = act ? '#3a2412' : '#fff'; g.font = '400 21px "Lilita One","Arial Black",Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, m.x, by + 1); } });
+  E.tropa.forEach((o, i) => { if (ve(o.x, o.y)) { pica(g, o.x, o.y, o.a); persona(g, o.x, o.y, o.a, { skin: PIEL[(i * 2) % 5], hair: PELO[(i * 3) % 6], shirt: ['#8a5a2b', '#6f7f56', '#7a3b2e', '#4b5f7a', '#a0732c'][i % 5], hat: i % 2 ? '#aab4b8' : '#c9a05c', ala: 1 }, o.q ? o.p : 0, .95); } });
+  if (J) { if (ruta.length) { const d = ruta[ruta.length - 1], q = (t * 1.5) % 1; g.strokeStyle = 'rgba(58,36,18,' + (1 - q) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(d[0], d[1], 6 + q * 16, 0, TAU); g.stroke(); } elipse(g, J.x, J.y, 27, 27, 'rgba(255,255,255,.5)'); persona(g, J.x, J.y, ang, HEROES[J.pj], anda ? paso : 0, 1.2); }
+  const bajo = (x, y, R) => J && Math.hypot(x - J.x, y - J.y) < R + 12;
+  ARBOLES.forEach(([x, y, R], i) => { if (!ve(x, y, R * 1.4)) return; const c = copa(R, i % 5), w = c.width / K; g.globalAlpha = bajo(x, y, R) || E.maestros.some(m => Math.hypot(m.x - x, m.y - y) < R) ? .38 : 1; elipse(g, x + 14, y + 19, R * .98, R * .94, 'rgba(20,45,30,.22)'); enSitio(g, x, y, Math.sin(t * .5 + i) * .022, 1, () => g.drawImage(c, -w / 2, -w / 2, w, w)); g.globalAlpha = 1; });
+  PALMERAS.forEach(([x, y], i) => { if (!ve(x, y)) return; g.globalAlpha = bajo(x, y, 42) ? .45 : 1; palmera(g, { x, y, a: i * 1.3, k: 1 }, t); g.globalAlpha = 1; });
+  E.hojas.forEach(h => { const f = (t * .09 + h.f) % 1, x = h.a[0] + Math.cos(h.f * 7) * h.a[2] + f * 50, y = h.a[1] + Math.sin(h.f * 7) * h.a[2] + f * 90; if (ve(x, y)) { g.globalAlpha = Math.min(1, f * 6, (1 - f) * 6); elipse(g, x, y, 6, 2.8, h.i % 2 ? '#9ac04a' : '#d9a13a', t * 2 + h.f); g.globalAlpha = 1; } });
+  E.palomas.forEach(o => { if (o.vuelo > 0 && ve(o.x, o.y)) paloma(g, o.x, o.y, o.a, .75 + Math.sin(t * 26 + o.f) * .3, 1.05, Math.sin((1 - o.vuelo) * Math.PI) * 70); });
+  E.gaviotas.forEach(o => { const q = t * o.v + o.f, x = o.x + Math.cos(q) * o.R, y = o.y + Math.sin(q) * o.R * .7; if (ve(x, y, 90)) paloma(g, x, y, Math.atan2(Math.cos(q) * .7, -Math.sin(q)), .9 + Math.sin(t * 7 + o.f) * .25, 1.5, 60); });
+  chispas.forEach(c => { if (c.t < 0) return; const e = c.v * c.t * (1 - c.t * .25); g.globalAlpha = clamp(1.6 - c.t, 0, 1); enSitio(g, c.x + Math.cos(c.a) * e, c.y + Math.sin(c.a) * e, c.a + c.t * 6, 1, () => { g.fillStyle = c.c; g.fillRect(-6, -3.5, 12, 7); }); g.globalAlpha = 1; });
+  const q = proximo(); if (modo === 'juego' && q && !(q[0] > x0 + 40 && q[0] < x1 - 40 && q[1] > y0 + 60 && q[1] < y1 - 40)) { const a = guiar(q, t), R = 76 + Math.sin(t * 5) * 6; enSitio(g, J.x + Math.cos(a) * R, J.y + Math.sin(a) * R, a, 1, () => { g.beginPath(); g.moveTo(24, 0); g.lineTo(-10, -20); g.lineTo(-3, 0); g.lineTo(-10, 20); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#3a2412'; g.stroke(); g.fillStyle = '#ffd21f'; g.fill(); }); }
+}
+function barcoCenital(g, x, y, k, t) { enSitio(g, x, y, Math.PI + .35 + Math.sin(t * .5) * .05, k * .5, () => { g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(-46, 0); g.lineTo(-110, -20); g.lineTo(-110, 20); g.fill(); const c = (L, A) => { g.beginPath(); g.moveTo(L, 0); g.quadraticCurveTo(L * .5, -A, -L * .8, -A * .75); g.lineTo(-L * .85, A * .75); g.quadraticCurveTo(L * .5, A, L, 0); g.fill(); }; g.fillStyle = '#4a2c1a'; c(58, 21); g.fillStyle = '#a8703a'; c(50, 15); [[-24, 26], [4, 32], [28, 24]].forEach(([m, w]) => { const b = 9 + Math.sin(t * 1.4 + m) * 2; g.fillStyle = '#fbf3e0'; g.beginPath(); g.moveTo(m, -w); g.quadraticCurveTo(m + b * 2, 0, m, w); g.quadraticCurveTo(m + 3, 0, m, -w); g.fill(); elipse(g, m, 0, 3, 3, '#3a2412'); }); [['#f28a1c', -6], ['#fff', -2], ['#2456a8', 2]].forEach(([c, d]) => caja(g, -64, d, 16, 4, c)); }); }
+let guia = [0, -9]; /* la flecha sigue el camino real */
+function guiar(q, t) { if (t - guia[1] > .6 || t < guia[1]) { const c = camino([J.x, J.y], q), p = c.find(z => Math.hypot(z[0] - J.x, z[1] - J.y) > 24) || q; guia = [Math.atan2(p[1] - J.y, p[0] - J.x), t]; } return guia[0]; }
+
+const proximo = () => J && J.cur < 10 ? PUESTOS[J.cur] : null;
+const mini = $('mini'), mg = mini.getContext('2d');
+function pintarMini() {
+  const w = mini.clientWidth, h = mini.clientHeight; if (!w) return; if (mini.width !== Math.round(w * dpr)) { mini.width = Math.round(w * dpr); mini.height = Math.round(h * dpr); }
+  const [bx, by] = pt([-600, -720]), bw = 2130 * F, bh = 1760 * F, e = Math.min(w / bw, h / bh), ox = (w - bw * e) / 2 - bx * e, oy = (h - bh * e) / 2 - by * e; mg.setTransform(dpr, 0, 0, dpr, 0, 0); caja(mg, 0, 0, w, h, '#d9ccb4', 10); mg.save(); mg.beginPath(); mg.rect(0, 0, w, h); mg.clip(); mg.setTransform(dpr * e, 0, 0, dpr * e, ox * dpr, oy * dpr);
+  const z = (l, c) => { trazaPoli(mg, l); mg.fillStyle = c; mg.fill(); }; z(RISCO, '#b98f5c'); z(MESETA, '#e2c796'); z(MAR, '#1487aa'); z(PARQUE, '#6fb75a'); z(BARRIO, '#f0a06a'); [CASTILLO_REY, MATA].forEach(l => z(l, '#5f4d33')); CALLES.forEach((c, n) => { if (![7, 14, 15, 16].includes(n)) linea(mg, c.v.pts, '#fffaf0', 95); });
+  mg.restore(); mg.setTransform(dpr, 0, 0, dpr, 0, 0); PUESTOS.forEach((m, i) => { const x = m[0] * e + ox, y = m[1] * e + oy, a = i === J.cur; elipse(mg, x, y, a ? 5.4 : 4, a ? 5.4 : 4, '#3a2412'); elipse(mg, x, y, a ? 4 : 2.9, a ? 4 : 2.9, i < J.cur ? '#37d67a' : a ? '#ffd21f' : '#c9bda6'); }); elipse(mg, J.x * e + ox, J.y * e + oy, 5.6, 5.6, '#3a2412'); elipse(mg, J.x * e + ox, J.y * e + oy, 3.8, 3.8, '#fff');
+}
+
+/* ===== Sonido ===== */
+let AC = null, mudo = true, salida = null, tPajaro = 2;
+function sonido() { mudo = !mudo; $('b-son').textContent = 'Sonido: ' + (mudo ? 'no' : 'sí'); $('b-son').setAttribute('aria-pressed', !mudo); try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); salida = AC.createGain(); salida.connect(AC.destination); } AC.resume(); salida.gain.value = mudo ? 0 : 1; } catch { /* sin audio */ } }
+function nota(f, t, d, v, tipo = 'triangle', f2) { const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(salida); o.start(t); o.stop(t + d + .03); }
+function tono(l, s = .11) { if (!mudo && AC) l.forEach((f, i) => nota(f, AC.currentTime + i * s, s + .2, .2)); }
+function pajaros(dt) { if (mudo || !AC) return; tPajaro -= dt; if (tPajaro < 0) { tPajaro = 1 + Math.random() * 3; const f = 2300 + Math.random() * 1500; for (let i = 0; i < 2 + Math.random() * 3; i++) nota(f, AC.currentTime + i * .13, .09, .035, 'sine', f * 1.35); } }
+
+/* ===== Bucle ===== */
+let previo = 0, tG = 0;
+function cuadro(ms) {
+  const dt = Math.min(.05, (ms - previo) / 1000 || 0); previo = ms; tiempo += dt * calma; vida(dt * calma, tiempo); pajaros(dt);
+  if (modo === 'juego') { mover(dt); tG += dt; if (tG > 2) { tG = 0; guardar(); } } else if (modo === 'desfile') { tFin += dt; if (tFin > 4.6) terminar(); }
+  if (J) { const c = objetivoCam(), k = 1 - Math.exp(-dt * 4.5); camX += (c[0] - camX) * k; camY += (c[1] - camY) * k; }
+  else { const c = [uno(zb, 420, 470), uno(za, 620, 560), uno(zd, 760, 400), uno(za, 620, 560)], q = (tiempo * .022) % 1 * 4, k = q | 0, f = (q - k) ** 2 * (3 - 2 * (q - k)); camX = mix(c[k][0], c[(k + 1) % 4][0], f) - (vw >= 900 ? 230 : 0); camY = mix(c[k][1], c[(k + 1) % 4][1], f) + (vw < 900 ? 200 : 0); }
+  chispas.forEach(c => { c.t += dt; }); chispas = chispas.filter(c => c.t < 1.6); pintar(tiempo); pintarEscena(dt); if (J && modo !== 'fin') pintarMini(); requestAnimationFrame(cuadro);
+}
+
+/* ===== Controles ===== */
+const MAPA_T = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
+addEventListener('keydown', e => { if (modo === 'juego' && MAPA_T[e.code] && !e.ctrlKey && !e.metaKey) { teclas.add(MAPA_T[e.code]); e.preventDefault(); } else if (e.key === 'Escape') { if (modo === 'juego') menu(); else if (modo === 'menu') seguir(); else if (modo === 'reto' && !$('r-luego').hidden || modo === 'escena') dejar(); } });
+addEventListener('keyup', e => teclas.delete(MAPA_T[e.code])); addEventListener('blur', () => { teclas.clear(); dedo = null; });
+let tDedo = 0, toque = null;
+cv.addEventListener('pointerdown', e => { if (modo !== 'juego') return; try { cv.setPointerCapture(e.pointerId); } catch { /* puntero ya soltado */ } dedo = [e.clientX, e.clientY]; toque = aMundo(dedo); tDedo = performance.now(); });
+cv.addEventListener('pointermove', e => { if (dedo) dedo = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', () => { if (!dedo) return; dedo = null; const cerca = modo === 'juego' && performance.now() - tDedo < 300 && proximo() && Math.hypot(PUESTOS[J.cur][0] - toque[0], PUESTOS[J.cur][1] - toque[1]) < 62 && Math.hypot(PUESTOS[J.cur][0] - J.x, PUESTOS[J.cur][1] - J.y) < 104; if (cerca) { llegar(J.cur); return; } ruta = performance.now() - tDedo < 300 && modo === 'juego' ? camino([J.x, J.y], toque) : []; }); cv.addEventListener('pointercancel', () => { dedo = null; }); cv.addEventListener('contextmenu', e => e.preventDefault());
+function menu() { modo = 'menu'; teclas.clear(); ruta = []; $('menu').hidden = false; $('m-seguir').focus(); guardar(); }
+function seguir() { $('menu').hidden = true; modo = 'juego'; cv.focus({ preventScroll: true }); }
+function portada() { $('nombre').value = J ? J.nombre : ''; J = null; modo = 'inicio'; escribir(CLAVE, null); ['hud', 'menu', 'fin', 'reto', 'escena'].forEach(i => { $(i).hidden = true; }); $('b-seguir').hidden = true; $('f-copia').textContent = 'Copiar resultados'; $('inicio').hidden = false; }
+$('b-menu').addEventListener('click', menu); $('m-seguir').addEventListener('click', seguir); $('m-nueva').addEventListener('click', portada); $('f-otra').addEventListener('click', portada); $('f-copia').addEventListener('click', copiar); $('b-son').addEventListener('click', sonido);
+$('r-luego').addEventListener('click', dejar); $('r-sig').addEventListener('click', siguiente); $('e-ir').addEventListener('click', abrirReto); $('e-luego').addEventListener('click', dejar); $('e-epoca').addEventListener('click', () => { hoy = hoy ? 0 : 1; tEsc = hoy ? tEsc : 0; $('e-epoca').textContent = hoy ? 'Volver a 1599' : 'Ver cómo es hoy'; }); $('f-ini').addEventListener('submit', e => { e.preventDefault(); nueva(); });
+addEventListener('resize', () => { const k = K; medir(); if (k !== K) copas.clear(); });
+$('pers').innerHTML = HEROES.map((h, i) => '<label><input type="radio" name="pj" value="' + i + '" aria-label="' + h.n + '"' + (i ? '' : ' checked') + '><span><canvas width="128" height="128"></canvas></span></label>').join('');
+$('pers').querySelectorAll('canvas').forEach((c, i) => persona(c.getContext('2d'), 60, 62, Math.PI / 2, HEROES[i], .7, 2.3));
+$('cuantos').innerHTML = [10, 20, 50].map(n => '<label><input type="radio" name="cuantos" value="' + n + '"' + (n === 10 ? ' checked' : '') + '><span>' + n + '</span></label>').join('');
+const valida = j => j && j.v === 1 && [10, 20, 50].includes(j.n) && Array.isArray(j.qs) && j.qs.length === 10 && j.qs.every(l => l.length === j.n / 10) && Array.isArray(j.res) && j.cur >= 0 && j.cur <= 10 && HEROES[j.pj];
+medir(); const previa = leer(CLAVE);
+if (valida(previa)) { $('b-seguir').hidden = false; $('nombre').value = previa.nombre; $('b-seguir').addEventListener('click', () => { const j = leer(CLAVE); if (valida(j)) { arrancar(j); if (J.cur > 9) desfile(); } }); }
+const hot = window.claude?.hot; hot?.snapshot?.(() => J ? { j: J } : {}); const inicio = d => { if (d && valida(d.j)) arrancar(d.j); };
+hot?.ready ? hot.ready(inicio) : inicio(hot?.data);
+requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>
